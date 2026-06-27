@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}找搭子 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-carousel">
+    <div class="carousel-slides">
+        <div class="carousel-slide active">
+            <img src="{{ url_for('static', filename='images/hero.jpg') }}" alt="旅行风景1">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape1.jpg') }}" alt="旅行风景2">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape2.jpg') }}" alt="旅行风景3">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape3.jpg') }}" alt="旅行风景4">
+        </div>
+    </div>
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">找旅行搭子</h1>
+        <p class="page-subtitle">浏览所有行程，找到适合你的旅伴</p>
+    </div>
+    <div class="carousel-dots">
+        <button class="carousel-dot active" data-index="0"></button>
+        <button class="carousel-dot" data-index="1"></button>
+        <button class="carousel-dot" data-index="2"></button>
+        <button class="carousel-dot" data-index="3"></button>
+    </div>
+</section>
+
+<section class="section trip-list-section">
+    <div class="container">
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <form class="filter-form" action="{{ url_for('trip_list') }}" method="get">
+                <div class="filter-search">
+                    <input type="text" name="q" value="{{ query }}" placeholder="搜索目的地或标题..." class="filter-input">
+                    <button type="submit" class="filter-btn">搜索</button>
+                </div>
+                <div class="filter-status">
+                    <span class="filter-label">状态筛选：</span>
+                    <a href="{{ url_for('trip_list', q=query) }}" class="filter-tag {% if not status_filter %}active{% endif %}">全部</a>
+                    <a href="{{ url_for('trip_list', q=query, status='recruiting') }}" class="filter-tag {% if status_filter == 'recruiting' %}active{% endif %}">招募中</a>
+                    <a href="{{ url_for('trip_list', q=query, status='full') }}" class="filter-tag {% if status_filter == 'full' %}active{% endif %}">已满</a>
+                    <a href="{{ url_for('trip_list', q=query, status='ended') }}" class="filter-tag {% if status_filter == 'ended' %}active{% endif %}">已结束</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- 结果统计 -->
+        <div class="result-count">
+            共找到 <strong>{{ trips|length }}</strong> 条行程
+            {% if query %}
+                ，搜索关键词："<strong>{{ query }}</strong>"
+                <a href="{{ url_for('trip_list') }}" class="clear-search">清除搜索</a>
+            {% endif %}
+        </div>
+
+        <!-- 行程卡片网格 -->
+        {% if trips %}
+        <div class="trip-grid">
+            {% for trip in trips %}
+            <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="trip-card trip-card-image">
+                <div class="card-image">
+                    {% if trip.image_url %}
+                    <img src="{{ trip.image_url }}" alt="{{ trip.title }}" class="card-img">
+                    {% else %}
+                    <div class="card-placeholder">
+                        <span class="placeholder-icon">📍</span>
+                        <span class="placeholder-text">{{ trip.destination }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="card-image-overlay"></div>
+                    <span class="status-pill status-{{ trip.status_info.color }}">
+                        {{ trip.status_info.label }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ trip.title }}</h3>
+                    <div class="card-meta">
+                        <div class="card-destination-tag">
+                            {{ trip.destination }}
+                        </div>
+                        <span class="meta-item">
+                            {{ trip.date }}
+                        </span>
+                        <span class="meta-item">
+                            {{ trip.current_people }}/{{ trip.people_needed }}人
+                        </span>
+                    </div>
+                    <div class="card-desc-tooltip">{{ trip.description }}</div>
+                    <div class="card-organizer card-organizer-clickable" onclick="event.stopPropagation(); window.location.href='{{ url_for('organizer', user_id=trip.creator_id) }}'">
+                        <div class="card-organizer-avatar">{{ trip.creator_name[0]|upper }}</div>
+                        <div class="card-organizer-info">
+                            <span class="card-organizer-name">{{ trip.creator_name }}</span>
+                            <span class="card-organizer-label">组织者</span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="card-link">查看详情</span>
+                        <span class="card-arrow">→</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3 class="empty-title">暂无匹配的行程</h3>
+            <p class="empty-desc">换个关键词试试，或者自己发布一个行程吧</p>
+            <a href="{{ url_for('create_trip') }}" class="btn-primary">发布行程</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

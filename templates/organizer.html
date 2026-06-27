@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ organizer_user.username }} - 组织者信息 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <a href="javascript:history.back()" class="back-link" style="color: rgba(255,255,255,0.8); margin-bottom: 16px; display: inline-block;">← 返回</a>
+        <h1 class="page-title">组织者信息</h1>
+        <p class="page-subtitle">查看该组织者的个人资料和发布的行程</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="organizer-profile-card">
+            <div class="organizer-profile-avatar">{{ organizer_user.username[0]|upper }}</div>
+            <h2 class="organizer-profile-name">{{ organizer_user.username }}</h2>
+            <p class="organizer-profile-email">{{ organizer_user.email }}</p>
+            <div class="organizer-profile-meta">
+                <div class="organizer-profile-stat">
+                    <span class="organizer-profile-stat-number">{{ trip_count }}</span>
+                    <span class="organizer-profile-stat-label">发布行程</span>
+                </div>
+                <div class="organizer-profile-stat">
+                    <span class="organizer-profile-stat-number">{{ recruiting_count }}</span>
+                    <span class="organizer-profile-stat-label">招募中</span>
+                </div>
+                <div class="organizer-profile-stat">
+                    <span class="organizer-profile-stat-number">{{ organizer_user.created_at }}</span>
+                    <span class="organizer-profile-stat-label">加入时间</span>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: center;">
+                <a href="{{ url_for('organizer_reviews', user_id=organizer_user.id) }}" class="btn btn-primary" style="display: inline-block;">
+                    查看信用评价
+                </a>
+                {% if current_user and current_user.id != organizer_user.id %}
+                <a href="{{ url_for('report_user', user_id=organizer_user.id) }}" class="btn btn-secondary" style="display: inline-block; background: #fef2f2; color: #ef4444; border-color: #fecaca;">
+                    举报
+                </a>
+                <form method="POST" action="{{ url_for('blacklist') }}" style="display: inline;">
+                    <input type="hidden" name="blocked_user_id" value="{{ organizer_user.id }}">
+                    <input type="hidden" name="action" value="add">
+                    <button type="submit" class="btn btn-secondary" style="background: #f3f4f6; color: #6b7280; border-color: #e5e7eb;">
+                        拉黑
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <h2 class="section-title center" style="margin-top: 60px; margin-bottom: 40px;">发布的行程</h2>
+
+        {% if trips %}
+        <div class="trip-grid">
+            {% for trip in trips %}
+            <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="trip-card trip-card-image">
+                <div class="card-image">
+                    {% if trip.image_url %}
+                    <img src="{{ trip.image_url }}" alt="{{ trip.title }}" class="card-img">
+                    {% else %}
+                    <div class="card-placeholder">
+                        <span class="placeholder-icon">📍</span>
+                        <span class="placeholder-text">{{ trip.destination }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="card-image-overlay"></div>
+                    <span class="status-pill status-{{ trip.status_info.color }}">
+                        {{ trip.status_info.label }}
+                    </span>
+                    <div class="card-destination-tag">
+                        {{ trip.destination }}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ trip.title }}</h3>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            {{ trip.date }}
+                        </span>
+                        <span class="meta-item">
+                            {{ trip.current_people }}/{{ trip.people_needed }}人
+                        </span>
+                    </div>
+                    <p class="card-desc">{{ trip.description[:60] }}{% if trip.description|length > 60 %}...{% endif %}</p>
+                    <div class="card-footer">
+                        <span class="card-link">查看详情</span>
+                        <span class="card-arrow">→</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <h3 class="empty-title">暂未发布行程</h3>
+            <p class="empty-desc">该组织者还没有发布任何行程</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}紧急联系人 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape8.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">紧急联系人</h1>
+        <p class="page-subtitle">绑定紧急联系人，行程信息将自动同步</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="two-column-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+            <!-- 左侧：添加联系人 -->
+            <div class="form-card" style="background: white; border-radius: 16px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); height: fit-content;">
+                <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 24px; color: #333;">添加紧急联系人</h2>
+
+                {% if contacts|length >= 3 %}
+                <div class="notice-info" style="padding: 16px; background: #f0f7ff; border-radius: 12px; color: #667eea;">
+                    您已绑定3位紧急联系人，达到上限。如需添加，请先删除已有联系人。
+                </div>
+                {% else %}
+                <form method="POST" action="{{ url_for('emergency_contacts') }}">
+                    <div class="form-group">
+                        <label class="form-label">联系人姓名 <span class="required">*</span></label>
+                        <input type="text" name="name" class="form-input" placeholder="请输入联系人姓名" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系电话 <span class="required">*</span></label>
+                        <input type="tel" name="phone" class="form-input" placeholder="请输入11位手机号" pattern="[0-9]{11}" maxlength="11" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">关系 <span class="required">*</span></label>
+                        <select name="relation" class="form-input" required>
+                            <option value="">请选择关系</option>
+                            <option value="父母">父母</option>
+                            <option value="配偶">配偶</option>
+                            <option value="子女">子女</option>
+                            <option value="兄弟姐妹">兄弟姐妹</option>
+                            <option value="朋友">朋友</option>
+                            <option value="同事">同事</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">添加联系人</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- 右侧：联系人列表和同步记录 -->
+            <div>
+                <div class="contacts-list" style="margin-bottom: 40px;">
+                    <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 20px; color: #333;">已绑定的联系人</h2>
+                    {% if contacts %}
+                        {% for contact in contacts %}
+                        <div class="contact-card" style="background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center;">
+                            <div class="contact-info">
+                                <div style="font-weight: 600; font-size: 16px; color: #333; margin-bottom: 4px;">
+                                    {{ contact.name }}
+                                    <span style="font-size: 12px; color: #888; font-weight: 400; margin-left: 8px; padding: 2px 8px; background: #f5f5f5; border-radius: 10px;">{{ contact.relation }}</span>
+                                </div>
+                                <div style="color: #666; font-size: 14px;">📱 {{ contact.phone }}</div>
+                            </div>
+                            <form method="POST" action="{{ url_for('delete_emergency_contact_route', contact_id=contact.id) }}" onsubmit="return confirm('确定要删除该联系人吗？');">
+                                <button type="submit" class="btn btn-secondary" style="font-size: 13px; padding: 6px 16px;">删除</button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state" style="padding: 40px; text-align: center; background: white; border-radius: 12px;">
+                        <div style="font-size: 48px; margin-bottom: 12px;">📱</div>
+                        <h3 style="font-size: 16px; color: #666; margin-bottom: 8px;">暂无紧急联系人</h3>
+                        <p style="font-size: 14px; color: #999;">请添加至少一位紧急联系人，保障出行安全</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="sync-records">
+                    <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 20px; color: #333;">同步记录</h2>
+                    {% if syncs %}
+                        {% for sync in syncs %}
+                        <div class="sync-card" style="background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 3px solid #22c55e;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-weight: 600; color: #333;">{{ sync.trip_title }}</span>
+                                <span style="font-size: 12px; color: #888;">{{ sync.created_at }}</span>
+                            </div>
+                            <div style="font-size: 14px; color: #666; margin-bottom: 4px;">
+                                {{ sync.trip_destination }} | {{ sync.trip_date }}
+                            </div>
+                            <div style="font-size: 13px; color: #888;">
+                                已同步给：{{ sync.contact_name }}（{{ sync.sync_method }}）
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div style="padding: 24px; text-align: center; color: #999; font-size: 14px;">
+                        暂无同步记录，发布或报名行程后将自动同步
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

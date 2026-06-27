@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}{{ trip.title }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="detail-hero">
+    <div class="container">
+        <a href="{{ url_for('trip_list') }}" class="back-link">← 返回列表</a>
+    </div>
+</section>
+
+<section class="section detail-section">
+    <div class="container">
+        <div class="detail-layout">
+            <!-- 左侧主内容 -->
+            <div class="detail-main">
+                <div class="detail-header">
+                    <span class="status-pill status-{{ trip.status_info.color }} status-large">
+                        {{ trip.status_info.label }}
+                    </span>
+                    <h1 class="detail-title">{{ trip.title }}</h1>
+                    <div class="detail-meta">
+                        <span class="meta-big">
+                            {{ trip.destination }}
+                        </span>
+                        <span class="meta-big">
+                            {{ trip.date }}
+                        </span>
+                        <span class="meta-big">
+                            {{ trip.confirmed_count + 1 }}/{{ trip.people_needed }}人
+                            <span style="font-size:13px;color:var(--gray-400);margin-left:4px;">(已确认{{ trip.confirmed_count }}人)</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="detail-image">
+                    {% if trip.image_url %}
+                    <img src="{{ trip.image_url }}" alt="{{ trip.title }}" class="detail-img">
+                    {% else %}
+                    <div class="detail-placeholder">
+                        <span class="placeholder-icon-large">🗺️</span>
+                        <span class="placeholder-text-large">{{ trip.destination }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="detail-content">
+                    <h2 class="detail-subtitle">行程描述</h2>
+                    <div class="detail-desc">
+                        {{ trip.description }}
+                    </div>
+                </div>
+
+                <!-- 点赞收藏按钮 -->
+                <div class="trip-actions-bar">
+                    <button type="button" class="action-btn {% if has_liked %}action-btn-active{% endif %}" id="like-btn" onclick="toggleLike({{ trip.id }})" {% if not current_user %}title="请先登录"{% endif %}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="{% if has_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                        <span id="like-count">{{ trip.likes_count }}</span>
+                        <span class="action-btn-label">点赞</span>
+                    </button>
+                    <button type="button" class="action-btn {% if has_favorited %}action-btn-active{% endif %}" id="favorite-btn" onclick="toggleFavorite({{ trip.id }})" {% if not current_user %}title="请先登录"{% endif %}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="{% if has_favorited %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span id="favorite-count">{{ trip.favorites_count }}</span>
+                        <span class="action-btn-label">收藏</span>
+                    </button>
+                </div>
+
+                <!-- 报名列表（仅招募中显示） -->
+                {% if trip.status == 'recruiting' %}
+                <div class="apply-section">
+                    <h2 class="detail-subtitle">我要报名</h2>
+                    <form class="apply-form" action="{{ url_for('apply_trip', trip_id=trip.id) }}" method="post">
+                        <div class="form-group">
+                            <label class="form-label">姓名 <span class="required">*</span></label>
+                            <input type="text" name="name" class="form-input" placeholder="请输入您的姓名" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">联系方式 <span class="required">*</span></label>
+                            <input type="text" name="contact" class="form-input" placeholder="请输入您的微信/电话" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">留言</label>
+                            <textarea name="message" class="form-textarea" rows="4" placeholder="简单介绍一下自己，或者想问的问题..."></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary btn-large">提交报名申请</button>
+                        <p style="font-size:13px;color:var(--gray-500);margin-top:12px;">提交后等待发起人确认，确认后才算报名成功</p>
+                    </form>
+                </div>
+                {% endif %}
+
+                {% if trip.status != 'recruiting' %}
+                <div class="status-notice notice-{{ trip.status_info.color }}">
+                    {% if trip.status == 'full' %}
+                    <strong>该行程人数已满</strong>
+                    <p>很抱歉，这个行程已经招满啦，可以看看其他行程哦~</p>
+                    {% elif trip.status == 'ended' %}
+                    <strong>该行程已结束</strong>
+                    <p>这个行程已经结束了，可以看看其他正在招募的行程~</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- 行程评价入口（仅已结束行程显示） -->
+                {% if trip.status == 'ended' and current_user and trip.creator_id != current_user.id %}
+                <div class="review-section" style="margin-top: 40px; padding: 24px; background: #f8f9ff; border-radius: 16px;">
+                    <h2 class="detail-subtitle">行程评价</h2>
+                    <p style="color: #666; margin-bottom: 16px;">行程已结束，您可以对组织者进行评价</p>
+                    <a href="{{ url_for('review_user', trip_id=trip.id, to_user_id=trip.creator_id) }}" class="btn btn-primary">
+                        评价组织者
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 右侧侧边栏 -->
+            <div class="detail-sidebar">
+                <!-- 组织者信息 -->
+                <div class="sidebar-card organizer-card">
+                    <h3 class="sidebar-title">组织者</h3>
+                    <a href="{{ url_for('organizer', user_id=trip.creator_id) }}" class="organizer-link">
+                        <div class="organizer-info">
+                            <div class="organizer-avatar">{{ trip.creator_name[0]|upper }}</div>
+                            <div class="organizer-detail">
+                                <span class="organizer-name">{{ trip.creator_name }}</span>
+                                <span class="organizer-badge">行程发起人</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">联系方式</h3>
+                    {% if hide_contact %}
+                    <div class="contact-info" style="opacity: 0.6;">
+                        <span class="contact-icon">🔒</span>
+                        <span class="contact-text" style="filter: blur(4px); user-select: none;">***********</span>
+                    </div>
+                    <p class="contact-tip" style="color: #ec4899;">🔒 该用户开启了隐私保护，报名被确认后可查看联系方式</p>
+                    {% else %}
+                    <div class="contact-info">
+                        <span class="contact-icon">📞</span>
+                        <span class="contact-text">{{ trip.contact }}</span>
+                    </div>
+                    <p class="contact-tip">报名后发起人会尽快联系您</p>
+                    {% endif %}
+                </div>
+
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">人数进度</h3>
+                    <div class="people-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ ((trip.confirmed_count + 1) / trip.people_needed * 100) }}%"></div>
+                        </div>
+                        <div class="progress-text">
+                            <span>已确认 {{ trip.confirmed_count }} 人</span>
+                            <span>还需 {{ trip.people_needed - trip.confirmed_count - 1 }} 人</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">已有 {{ trip.applications|length }} 人报名</h3>
+                    {% if trip.applications %}
+                    <div class="applicants-list">
+                        {% for app in trip.applications %}
+                        <div class="applicant-item">
+                            <span class="applicant-avatar">{{ app.name[0] }}</span>
+                            <div class="applicant-info">
+                                <span class="applicant-name">{{ app.name }}</span>
+                                {% if app.status == 'pending' %}
+                                <span class="app-status-pill app-status-pending">待确认</span>
+                                {% elif app.status == 'confirmed' %}
+                                <span class="app-status-pill app-status-confirmed">已确认</span>
+                                {% elif app.status == 'rejected' %}
+                                <span class="app-status-pill app-status-rejected">已拒绝</span>
+                                {% endif %}
+                                {% if app.message %}
+                                <span class="applicant-msg">{{ app.message[:20] }}{% if app.message|length > 20 %}...{% endif %}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="no-applicants">还没有人报名，快来第一个报名吧！</p>
+                    {% endif %}
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleLike(tripId) {
+    {% if not current_user %}
+    alert('请先登录后再点赞');
+    window.location.href = '{{ url_for("login", next=request.path) }}';
+    return;
+    {% endif %}
+
+    fetch('/trip/' + tripId + '/like', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const btn = document.getElementById('like-btn');
+            const count = document.getElementById('like-count');
+            const svg = btn.querySelector('svg');
+            count.textContent = data.count;
+            if (data.liked) {
+                btn.classList.add('action-btn-active');
+                svg.setAttribute('fill', 'currentColor');
+            } else {
+                btn.classList.remove('action-btn-active');
+                svg.setAttribute('fill', 'none');
+            }
+        }
+    });
+}
+
+function toggleFavorite(tripId) {
+    {% if not current_user %}
+    alert('请先登录后再收藏');
+    window.location.href = '{{ url_for("login", next=request.path) }}';
+    return;
+    {% endif %}
+
+    fetch('/trip/' + tripId + '/favorite', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const btn = document.getElementById('favorite-btn');
+            const count = document.getElementById('favorite-count');
+            const svg = btn.querySelector('svg');
+            count.textContent = data.count;
+            if (data.favorited) {
+                btn.classList.add('action-btn-active');
+                svg.setAttribute('fill', 'currentColor');
+            } else {
+                btn.classList.remove('action-btn-active');
+                svg.setAttribute('fill', 'none');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

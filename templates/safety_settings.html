@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}安全设置 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape10.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">安全设置</h1>
+        <p class="page-subtitle">女生专属模式，保护您的隐私安全</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="form-container" style="max-width: 600px; margin: 0 auto;">
+            <div class="safety-intro" style="background: linear-gradient(135deg, #fce7f3 0%, #fdf2f8 100%); border-radius: 16px; padding: 24px; margin-bottom: 32px;">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #be185d; margin: 0;">女生专属模式</h2>
+                </div>
+                <p style="color: #9d174d; line-height: 1.6; margin: 0;">
+                    开启后，您的行程将仅对女性用户可见，并可选择隐藏联系方式等敏感信息，提升出行安全感。
+                </p>
+            </div>
+
+            <form method="POST" action="{{ url_for('safety_settings') }}">
+                <!-- 模式开关 -->
+                <div class="form-group" style="background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 600; color: #333; margin-bottom: 4px;">开启女生专属模式</div>
+                            <div style="font-size: 13px; color: #888;">仅女性用户可查看您的行程和联系方式</div>
+                        </div>
+                        <label class="switch" style="position: relative; display: inline-block; width: 52px; height: 28px; cursor: pointer;">
+                            <input type="checkbox" name="enabled" id="enabled-switch" style="opacity: 0; width: 0; height: 0; position: absolute;" {% if settings and settings.enabled %}checked{% endif %}>
+                            <span id="switch-bg" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: {% if settings and settings.enabled %}#ec4899{% else %}#ccc{% endif %}; transition: .4s; border-radius: 28px;"></span>
+                            <span id="switch-dot" style="position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; transform: {% if settings and settings.enabled %}translateX(24px){% else %}translateX(0){% endif %};"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 隐私选项 -->
+                <div class="form-group" style="background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                    <div style="font-weight: 600; color: #333; margin-bottom: 16px;">隐私保护选项</div>
+
+                    <label style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; cursor: pointer;">
+                        <input type="checkbox" name="hide_contact" {% if settings and settings.hide_contact %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #ec4899;">
+                        <div>
+                            <div style="color: #333; font-size: 15px;">隐藏联系方式</div>
+                            <div style="color: #888; font-size: 13px;">对未报名用户隐藏微信/电话等联系方式</div>
+                        </div>
+                    </label>
+
+                    <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                        <input type="checkbox" name="hide_name" {% if settings and settings.hide_name %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #ec4899;">
+                        <div>
+                            <div style="color: #333; font-size: 15px;">隐藏真实姓名</div>
+                            <div style="color: #888; font-size: 13px;">在行程详情中不显示真实姓名</div>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- 安全提示 -->
+                <div class="safety-tips" style="background: #fffbeb; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+                    <div style="font-weight: 600; color: #92400e; margin-bottom: 12px;">安全提示</div>
+                    <ul style="color: #a16207; font-size: 14px; line-height: 1.8; margin: 0; padding-left: 20px;">
+                        <li>女生专属模式开启后，男性用户将无法查看您的行程详情</li>
+                        <li>建议首次见面选择公共场所，并告知亲友出行计划</li>
+                        <li>如遇不良行为，请及时使用举报功能</li>
+                        <li>紧急联系人功能可在发布行程时自动同步信息</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存设置</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var switchLabel = document.querySelector('.switch');
+    var switchInput = document.getElementById('enabled-switch');
+    var switchBg = document.getElementById('switch-bg');
+    var switchDot = document.getElementById('switch-dot');
+
+    if (switchLabel && switchInput) {
+        switchLabel.addEventListener('click', function(e) {
+            e.preventDefault();
+            switchInput.checked = !switchInput.checked;
+            if (switchInput.checked) {
+                switchBg.style.backgroundColor = '#ec4899';
+                switchDot.style.transform = 'translateX(24px)';
+            } else {
+                switchBg.style.backgroundColor = '#ccc';
+                switchDot.style.transform = 'translateX(0)';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

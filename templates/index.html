@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_name }} - 找旅伴，一起出发{% endblock %}
+
+{% block content %}
+<!-- Hero 区域 - Flashpack 风格 -->
+<section class="hero hero-with-image">
+    <div class="hero-bg-image">
+        <img src="{{ hero_image }}" alt="旅行风景" class="hero-img">
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <h1 class="hero-title hero-title-large">
+            一人出发 <span class="highlight">结伴而归</span>
+        </h1>
+        <p class="hero-subtitle hero-subtitle-large">
+            专为年轻人打造的旅行搭子平台，找到志同道合的伙伴，一起探索世界
+        </p>
+        
+        <!-- 搜索框已移至导航栏 -->
+        <div class="hero-actions">
+            <a href="{{ url_for('trip_list') }}" class="hero-btn hero-btn-primary">
+                ✦ 找搭子
+            </a>
+            <a href="{{ url_for('create_trip') }}" class="hero-btn hero-btn-outline">
+                发布行程
+            </a>
+        </div>
+
+        <div class="hero-stats hero-stats-light">
+            <div class="stat-item">
+                <span class="stat-number">5000+</span>
+                <span class="stat-label">活跃用户</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-number">1200+</span>
+                <span class="stat-label">成功结伴</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-number">300+</span>
+                <span class="stat-label">目的地</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 最新行程 -->
+<section class="section latest-trips">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-title-wrap">
+                <span class="section-tag">热门推荐</span>
+                <h2 class="section-title">最新发布行程</h2>
+            </div>
+            <a href="{{ url_for('trip_list') }}" class="see-all">查看全部 →</a>
+        </div>
+        <div class="trip-grid">
+            {% for trip in trips %}
+            <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="trip-card trip-card-image">
+                <div class="card-image">
+                    {% if trip.image_url %}
+                    <img src="{{ trip.image_url }}" alt="{{ trip.title }}" class="card-img">
+                    {% else %}
+                    <div class="card-placeholder">
+                        <span class="placeholder-icon">📍</span>
+                        <span class="placeholder-text">{{ trip.destination }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="card-image-overlay"></div>
+                    <span class="status-pill status-{{ trip.status_info.color }}">
+                        {{ trip.status_info.label }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ trip.title }}</h3>
+                    <div class="card-meta">
+                        <div class="card-destination-tag">
+                            {{ trip.destination }}
+                        </div>
+                        <span class="meta-item">
+                            {{ trip.date }}
+                        </span>
+                        <span class="meta-item">
+                            {{ trip.current_people }}/{{ trip.people_needed }}人
+                        </span>
+                    </div>
+                    <div class="card-desc-tooltip">{{ trip.description }}</div>
+                    <div class="card-organizer card-organizer-clickable" onclick="event.stopPropagation(); window.location.href='{{ url_for('organizer', user_id=trip.creator_id) }}'">
+                        <div class="card-organizer-avatar">{{ trip.creator_name[0]|upper }}</div>
+                        <div class="card-organizer-info">
+                            <span class="card-organizer-name">{{ trip.creator_name }}</span>
+                            <span class="card-organizer-label">组织者</span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="card-link">查看详情</span>
+                        <span class="card-arrow">→</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 特色功能 -->
+<section class="section features">
+    <div class="container">
+        <div class="section-header center">
+            <span class="section-tag">为什么选择我们</span>
+            <h2 class="section-title center">TripPartner 三大优势</h2>
+        </div>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon-wrap">
+                    <span class="feature-icon">🎯</span>
+                </div>
+                <h3 class="feature-title">精准匹配</h3>
+                <p class="feature-desc">根据目的地、日期、兴趣爱好，找到最合拍的旅行搭子</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon-wrap">
+                    <span class="feature-icon">💬</span>
+                </div>
+                <h3 class="feature-title">直接沟通</h3>
+                <p class="feature-desc">直接联系发起人，快速了解行程细节，高效确定结伴</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon-wrap">
+                </div>
+                <h3 class="feature-title">安全可靠</h3>
+                <p class="feature-desc">真实用户审核，多重安全保障，让你的旅行更安心</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

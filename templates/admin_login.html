@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}管理后台登录 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-container">
+        <div class="auth-left">
+            <div class="auth-left-content">
+                <h2 class="auth-left-title">管理后台</h2>
+                <p class="auth-left-desc">管理员专用入口，用于管理平台行程、用户和举报内容</p>
+                <div class="auth-features">
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>管理所有行程</span>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>查看用户列表</span>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>处理举报信息</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="auth-right">
+            <div class="auth-form-wrapper">
+                <div class="auth-logo">
+                    <span class="logo-text">管理后台</span>
+                </div>
+                <h1 class="auth-title">管理员登录</h1>
+                <p class="auth-subtitle">返回<a href="{{ url_for('login') }}" class="auth-link">用户登录</a></p>
+
+                <form class="auth-form" action="" method="post">
+                    <div class="form-group">
+                        <label class="form-label">管理员账号</label>
+                        <input type="text" name="username" class="form-input" value="{{ form_data.get('username', '') }}" placeholder="请输入管理员账号">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" name="password" class="form-input" placeholder="请输入密码">
+                    </div>
+                    <button type="submit" class="btn-primary btn-large btn-full">登录</button>
+                </form>
+
+                <div class="auth-tip">
+                    <p>默认账号：admin / admin123</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

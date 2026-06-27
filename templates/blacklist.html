@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}黑名单与举报 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape9.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">黑名单与举报</h1>
+        <p class="page-subtitle">管理黑名单和查看举报记录</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- 黑名单 -->
+        <div class="blacklist-section" style="margin-bottom: 60px;">
+            <h2 style="font-size: 24px; font-weight: 600; margin-bottom: 24px; color: #333;">我的黑名单</h2>
+            {% if blocked_users %}
+            <div class="blocked-list" style="display: grid; gap: 16px;">
+                {% for item in blocked_users %}
+                <div class="blocked-card" style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600;">
+                            {{ item.user.username[0]|upper }}
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; color: #333;">{{ item.user.username }}</div>
+                            <div style="font-size: 13px; color: #888;">拉黑时间：{{ item.created_at }}</div>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('blacklist') }}">
+                        <input type="hidden" name="blocked_user_id" value="{{ item.user.id }}">
+                        <input type="hidden" name="action" value="remove">
+                        <button type="submit" class="btn btn-secondary" style="font-size: 13px; padding: 6px 16px;">解除拉黑</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="padding: 40px; text-align: center; background: white; border-radius: 12px;">
+                <div style="font-size: 48px; margin-bottom: 12px;"></div>
+                <h3 style="font-size: 16px; color: #666; margin-bottom: 8px;">黑名单为空</h3>
+                <p style="font-size: 14px; color: #999;">您还没有拉黑任何用户</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 举报记录 -->
+        <div class="reports-section">
+            <h2 style="font-size: 24px; font-weight: 600; margin-bottom: 24px; color: #333;">我的举报记录</h2>
+            {% if reports %}
+            <div class="reports-list" style="display: grid; gap: 16px;">
+                {% for report in reports %}
+                <div class="report-card" style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 3px solid {% if report.status == 'pending' %}#f59e0b{% elif report.status == 'resolved' %}#22c55e{% else %}#ef4444{% endif %};">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; {% if report.status == 'pending' %}background: #fffbeb; color: #f59e0b;{% elif report.status == 'resolved' %}background: #f0fdf4; color: #22c55e;{% else %}background: #fef2f2; color: #ef4444;{% endif %}">
+                                {% if report.status == 'pending' %}待处理{% elif report.status == 'resolved' %}已处理{% else %}已驳回{% endif %}
+                            </span>
+                            <span style="font-size: 14px; color: #666;">{{ report_types.get(report.type, report.type) }}</span>
+                        </div>
+                        <span style="font-size: 13px; color: #999;">{{ report.created_at }}</span>
+                    </div>
+                    <div style="color: #555; line-height: 1.6; font-size: 14px;">
+                        {{ report.description }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="padding: 40px; text-align: center; background: white; border-radius: 12px;">
+                <div style="font-size: 48px; margin-bottom: 12px;">📋</div>
+                <h3 style="font-size: 16px; color: #666; margin-bottom: 8px;">暂无举报记录</h3>
+                <p style="font-size: 14px; color: #999;">您还没有提交过举报</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

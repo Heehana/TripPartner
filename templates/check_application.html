@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}查询报名状态 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape7.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">查询报名状态</h1>
+        <p class="page-subtitle">输入你的姓名，查看报名行程的处理状态</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="check-form-wrapper">
+            <form method="POST" action="{{ url_for('check_application') }}" class="check-form">
+                <div class="check-form-group">
+                    <label class="check-form-label">你的姓名</label>
+                    <input type="text" name="name" class="check-form-input" value="{{ query_name }}" placeholder="请输入报名时填写的姓名" required>
+                </div>
+                <button type="submit" class="btn-primary btn-large">查询状态</button>
+            </form>
+        </div>
+
+        {% if request.method == 'POST' %}
+            {% if results %}
+            <div class="check-results">
+                <h2 class="check-results-title">找到 {{ results|length }} 条报名记录</h2>
+                <div class="check-results-list">
+                    {% for item in results %}
+                    <div class="check-result-card">
+                        <div class="check-result-trip">
+                            <div class="check-result-trip-title">{{ item.trip.title }}</div>
+                            <div class="check-result-trip-meta">
+                                <span>{{ item.trip.destination }}</span>
+                                <span>{{ item.trip.date }}</span>
+                                <span class="status-pill status-{{ item.trip.status_info.color }}">{{ item.trip.status_info.label }}</span>
+                            </div>
+                        </div>
+                        <div class="check-result-status">
+                            <div class="check-result-label">你的报名状态</div>
+                            {% if item.application.status == 'pending' %}
+                            <div class="check-result-value check-result-pending">
+                                <span class="check-result-icon">⏳</span>
+                                <span>待确认</span>
+                            </div>
+                            <p class="check-result-desc">发起人尚未处理你的报名申请，请耐心等待</p>
+                            {% elif item.application.status == 'confirmed' %}
+                            <div class="check-result-value check-result-confirmed">
+                                <span class="check-result-icon">✅</span>
+                                <span>已确认</span>
+                            </div>
+                            <p class="check-result-desc">恭喜你！发起人已确认你的报名，可以开始准备出行啦</p>
+                            {% elif item.application.status == 'rejected' %}
+                            <div class="check-result-value check-result-rejected">
+                                <span class="check-result-icon">❌</span>
+                                <span>已拒绝</span>
+                            </div>
+                            <p class="check-result-desc">很抱歉，发起人未通过你的报名申请，可以看看其他行程</p>
+                            {% endif %}
+                        </div>
+                        <div class="check-result-detail">
+                            <div class="check-result-detail-item">
+                                <span class="check-result-detail-label">报名时间</span>
+                                <span class="check-result-detail-value">{{ item.application.created_at }}</span>
+                            </div>
+                            <div class="check-result-detail-item">
+                                <span class="check-result-detail-label">联系方式</span>
+                                <span class="check-result-detail-value">{{ item.application.contact }}</span>
+                            </div>
+                            {% if item.application.message %}
+                            <div class="check-result-detail-item">
+                                <span class="check-result-detail-label">留言</span>
+                                <span class="check-result-detail-value">{{ item.application.message }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="check-result-action">
+                            <a href="{{ url_for('trip_detail', trip_id=item.trip.id) }}" class="btn-primary">查看行程详情 →</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🔍</div>
+                <h3 class="empty-title">未找到报名记录</h3>
+                <p class="empty-desc">没有找到姓名「{{ query_name }}」的报名记录，请检查姓名是否正确</p>
+                <a href="{{ url_for('trip_list') }}" class="btn-primary">去发现行程</a>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

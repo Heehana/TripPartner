@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}发布行程 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-carousel">
+    <div class="carousel-slides">
+        <div class="carousel-slide active">
+            <img src="{{ url_for('static', filename='images/hero.jpg') }}" alt="旅行风景1">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape1.jpg') }}" alt="旅行风景2">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape2.jpg') }}" alt="旅行风景3">
+        </div>
+        <div class="carousel-slide">
+            <img src="{{ url_for('static', filename='images/landscape3.jpg') }}" alt="旅行风景4">
+        </div>
+    </div>
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">发布行程</h1>
+        <p class="page-subtitle">发布你的旅行计划，找到志同道合的搭子</p>
+    </div>
+    <div class="carousel-dots">
+        <button class="carousel-dot active" data-index="0"></button>
+        <button class="carousel-dot" data-index="1"></button>
+        <button class="carousel-dot" data-index="2"></button>
+        <button class="carousel-dot" data-index="3"></button>
+    </div>
+</section>
+
+<section class="section create-section">
+    <div class="container">
+        <div class="create-form-wrapper">
+            <form class="create-form" action="{{ url_for('create_trip') }}" method="post">
+                <div class="form-group">
+                    <label class="form-label">行程标题 <span class="required">*</span></label>
+                    <input type="text" name="title" class="form-input" value="{{ form_data.get('title', '') }}" placeholder="例如：云南大理6日深度游">
+                    <span class="form-hint">给你的行程起一个吸引人的标题</span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label class="form-label">目的地 <span class="required">*</span></label>
+                        <input type="text" name="destination" class="form-input" value="{{ form_data.get('destination', '') }}" placeholder="例如：云南大理">
+                    </div>
+                    <div class="form-group form-col">
+                        <label class="form-label">出发日期 <span class="required">*</span></label>
+                        <input type="date" name="date" class="form-input" value="{{ form_data.get('date', '') }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">需要人数 <span class="required">*</span></label>
+                    <input type="number" name="people_needed" class="form-input form-input-small" value="{{ form_data.get('people_needed', '') }}" min="2" max="20" placeholder="例如：4">
+                    <span class="form-hint">总共需要多少人（包括你自己）</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">行程描述 <span class="required">*</span></label>
+                    <textarea name="description" class="form-textarea" rows="8" placeholder="详细介绍一下你的行程计划、行程安排、对搭子的期望等...">{{ form_data.get('description', '') }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">联系方式 <span class="required">*</span></label>
+                    <input type="text" name="contact" class="form-input" value="{{ form_data.get('contact', '') }}" placeholder="例如：微信：xiaoli123">
+                    <span class="form-hint">请填写微信或电话，方便搭子联系你</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">封面图片描述</label>
+                    <input type="text" name="image_prompt" class="form-input" value="{{ form_data.get('image_prompt', '') }}" placeholder="例如：云南大理洱海风景，蓝天白云，高清摄影">
+                    <span class="form-hint">描述你想要的封面图，留空将自动生成目的地风景图</span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary btn-large">发布行程</button>
+                    <a href="{{ url_for('index') }}" class="btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

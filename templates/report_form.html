@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}举报用户 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <a href="javascript:history.back()" class="back-link" style="color: rgba(255,255,255,0.8); margin-bottom: 16px; display: inline-block;">← 返回</a>
+        <h1 class="page-title">举报用户</h1>
+        <p class="page-subtitle">举报不良行为，维护平台环境</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="form-container" style="max-width: 600px; margin: 0 auto;">
+            <div class="report-target" style="background: #f8f9ff; border-radius: 12px; padding: 20px; margin-bottom: 32px; display: flex; align-items: center; gap: 16px;">
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px;">
+                    {{ to_user.username[0]|upper }}
+                </div>
+                <div>
+                    <div style="font-weight: 600; color: #333;">{{ to_user.username }}</div>
+                    <div style="font-size: 14px; color: #888;">{{ to_user.email }}</div>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('report_user', user_id=to_user.id, trip_id=trip_id) }}">
+                <div class="form-group">
+                    <label class="form-label">举报类型 <span class="required">*</span></label>
+                    <div class="report-types" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px;">
+                        {% for key, label in report_types.items() %}
+                        <label class="report-type-option" style="cursor: pointer;">
+                            <input type="radio" name="report_type" value="{{ key }}" style="display: none;" required>
+                            <div class="report-type-card" style="padding: 16px; border: 2px solid #e5e7eb; border-radius: 12px; text-align: center; transition: all 0.2s;" onclick="selectReportType(this)">
+                                <div style="font-weight: 600; color: #333; margin-bottom: 4px;">{{ label }}</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description" class="form-label">举报描述 <span class="required">*</span></label>
+                    <textarea id="description" name="description" class="form-input" rows="5" placeholder="请详细描述该用户的不良行为，包括时间、地点、具体事件等..." required></textarea>
+                </div>
+
+                <div class="form-actions" style="display: flex; gap: 16px; margin-top: 32px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">提交举报</button>
+                    <a href="javascript:history.back()" class="btn btn-secondary" style="flex: 1; text-align: center;">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+function selectReportType(element) {
+    document.querySelectorAll('.report-type-card').forEach(card => {
+        card.style.borderColor = '#e5e7eb';
+        card.style.background = 'white';
+    });
+    element.style.borderColor = '#667eea';
+    element.style.background = '#f0f7ff';
+    element.parentElement.querySelector('input').checked = true;
+}
+</script>
+{% endblock %}

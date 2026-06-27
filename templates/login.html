@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-container">
+        <div class="auth-left">
+            <div class="auth-left-content">
+                <h2 class="auth-left-title">欢迎回来</h2>
+                <p class="auth-left-desc">登录后可以发布行程、报名参加、管理你的旅行计划</p>
+                <div class="auth-features">
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>发布你的旅行行程</span>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>报名感兴趣的行程</span>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-icon">✓</span>
+                        <span>管理你的旅行搭子</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="auth-right">
+            <div class="auth-form-wrapper">
+                <div class="auth-logo">
+                    <span class="logo-icon">✈</span>
+                    <span class="logo-text">{{ site_name }}</span>
+                </div>
+                <h1 class="auth-title">登录账号</h1>
+                <p class="auth-subtitle">还没有账号？<a href="{{ url_for('register') }}" class="auth-link">立即注册</a></p>
+
+                <form class="auth-form" action="" method="post">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" name="username" class="form-input" value="{{ form_data.get('username', '') }}" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" name="password" class="form-input" placeholder="请输入密码">
+                    </div>
+                    <button type="submit" class="btn-primary btn-large btn-full">登录</button>
+                </form>
+
+                <div class="auth-tip">
+                    <p>测试账号：admin / admin123</p>
+                </div>
+
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #e5e7eb;">
+                    <a href="{{ url_for('admin_login') }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; background: #f8fafc; border-radius: 10px; color: #667eea; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s;">
+                        <span>登录管理后台</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

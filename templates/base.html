@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_name }} - 找旅伴，一起出发{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="nav-logo">
+                <span class="logo-icon">✈</span>
+                <span class="logo-text">{{ site_name }}</span>
+            </a>
+            
+            <!-- 导航栏搜索框 -->
+            <div class="nav-search-wrapper">
+                <div class="nav-search">
+                    <span class="nav-search-icon">🔍</span>
+                    <input type="text" id="nav-search-input" class="nav-search-input" placeholder="搜索目的地，如：大理、成都、日本...">
+                    <button type="button" id="nav-search-close" class="nav-search-close">✕</button>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('index') }}" class="nav-link">首页</a></li>
+                <li><a href="{{ url_for('trip_list') }}" class="nav-link">找搭子</a></li>
+                <li><a href="{{ url_for('create_trip') }}" class="nav-link">发布行程</a></li>
+                <li><a href="{{ url_for('check_application') }}" class="nav-link">查询报名</a></li>
+                {% if current_user %}
+                <li class="nav-notifications">
+                    <a href="{{ url_for('notifications') }}" class="notification-bell" title="消息通知">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        {% if unread_count > 0 %}
+                        <span class="notification-badge">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-user">
+                    <div class="user-dropdown">
+                        <div class="user-avatar">{{ current_user.username[0]|upper }}</div>
+                        <span class="user-name">{{ current_user.username }}</span>
+                        <div class="dropdown-menu">
+                            <a href="{{ url_for('profile') }}" class="dropdown-item">个人中心</a>
+                            <a href="{{ url_for('my_trips') }}" class="dropdown-item">我的行程</a>
+                            <a href="{{ url_for('notifications') }}" class="dropdown-item">
+                                消息通知
+                                {% if unread_count > 0 %}
+                                <span class="dropdown-badge">{{ unread_count }}</span>
+                                {% endif %}
+                            </a>
+                            <a href="{{ url_for('emergency_contacts') }}" class="dropdown-item">紧急联系人</a>
+                            <a href="{{ url_for('blacklist') }}" class="dropdown-item">黑名单与举报</a>
+                            {% if current_user and current_user.get('gender') == '女' %}
+                            <a href="{{ url_for('safety_settings') }}" class="dropdown-item">安全设置</a>
+                            {% endif %}
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('logout') }}" class="dropdown-item">退出登录</a>
+                        </div>
+                    </div>
+                </li>
+                {% else %}
+                <li><a href="{{ url_for('login') }}" class="nav-link">登录</a></li>
+                <li><a href="{{ url_for('register') }}" class="nav-link nav-btn-outline">注册</a></li>
+                {% endif %}
+            </ul>
+
+            <button class="nav-toggle" id="nav-toggle" aria-label="切换菜单">
+                <span class="nav-toggle-bar"></span>
+                <span class="nav-toggle-bar"></span>
+                <span class="nav-toggle-bar"></span>
+            </button>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="mobile-menu">
+            <div class="mobile-menu-content">
+                <div class="mobile-menu-header">
+                    <a href="{{ url_for('index') }}" class="mobile-logo">
+                        <span class="logo-icon">✈</span>
+                        <span class="logo-text">{{ site_name }}</span>
+                    </a>
+                    <button class="mobile-menu-close" id="mobile-menu-close">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <ul class="mobile-menu-items">
+                    <li><a href="{{ url_for('index') }}" class="mobile-menu-link">首页</a></li>
+                    <li><a href="{{ url_for('trip_list') }}" class="mobile-menu-link">找搭子</a></li>
+                    <li><a href="{{ url_for('create_trip') }}" class="mobile-menu-link">发布行程</a></li>
+                    <li><a href="{{ url_for('check_application') }}" class="mobile-menu-link">查询报名</a></li>
+                    {% if current_user %}
+                    <li><a href="{{ url_for('profile') }}" class="mobile-menu-link">个人中心</a></li>
+                    <li><a href="{{ url_for('my_trips') }}" class="mobile-menu-link">我的行程</a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="mobile-menu-link">消息通知</a></li>
+                    <li><a href="{{ url_for('emergency_contacts') }}" class="mobile-menu-link">紧急联系人</a></li>
+                    <li><a href="{{ url_for('blacklist') }}" class="mobile-menu-link">黑名单与举报</a></li>
+                    {% if current_user.get('gender') == '女' %}
+                    <li><a href="{{ url_for('safety_settings') }}" class="mobile-menu-link">安全设置</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('logout') }}" class="mobile-menu-link">退出登录</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('login') }}" class="mobile-menu-link">登录</a></li>
+                    <li><a href="{{ url_for('register') }}" class="mobile-menu-link">注册</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 搜索展开面板 -->
+        <div id="nav-search-panel" class="nav-search-panel">
+            <div class="container">
+                <div class="search-panel-content">
+                    <div class="search-panel-col">
+                        <h4>热门搜索</h4>
+                        <div class="popular-searches">
+                            <a href="{{ url_for('trip_list') }}?q=大理">大理</a>
+                            <a href="{{ url_for('trip_list') }}?q=成都">成都</a>
+                            <a href="{{ url_for('trip_list') }}?q=日本">日本</a>
+                            <a href="{{ url_for('trip_list') }}?q=新疆">新疆</a>
+                            <a href="{{ url_for('trip_list') }}?q=云南">云南</a>
+                            <a href="{{ url_for('trip_list') }}?q=西藏">西藏</a>
+                            <a href="{{ url_for('trip_list') }}?q=青海">青海</a>
+                            <a href="{{ url_for('trip_list') }}?q=泰国">泰国</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash 消息提示 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- 主要内容 -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-bottom">
+            <div class="footer-container">
+                <div class="footer-brand">
+                    <span class="footer-logo">
+                        <span class="footer-logo-icon">✈</span>
+                        {{ site_name }}
+                    </span>
+                    <p class="footer-desc">专为年轻人打造的旅行搭子平台，找到志同道合的伙伴，一起探索世界。</p>
+                </div>
+                <div class="footer-col">
+                    <h4>快速链接</h4>
+                    <div class="footer-links">
+                        <a href="{{ url_for('index') }}">首页</a>
+                        <a href="{{ url_for('trip_list') }}">找搭子</a>
+                        <a href="{{ url_for('create_trip') }}">发布行程</a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>关于我们</h4>
+                    <div class="footer-links">
+                        <a href="#">关于 TripPartner</a>
+                        <a href="#">联系方式</a>
+                        <a href="#">加入我们</a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>帮助中心</h4>
+                    <div class="footer-links">
+                        <a href="#">常见问题</a>
+                        <a href="#">用户协议</a>
+                        <a href="#">隐私政策</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-copyright">
+                &copy; {{ current_year }} {{ site_name }}. All rights reserved. Made with ❤ for travelers.
+            </div>
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navbar = document.querySelector('.navbar');
+            const searchWrapper = document.querySelector('.nav-search-wrapper');
+            const searchClose = document.getElementById('nav-search-close');
+            const searchInput = document.getElementById('nav-search-input');
+            
+            searchInput.addEventListener('focus', function() {
+                navbar.classList.add('search-expanded');
+            });
+            
+            searchClose.addEventListener('click', function(e) {
+                e.stopPropagation();
+                navbar.classList.remove('search-expanded');
+                searchInput.value = '';
+                searchInput.blur();
+            });
+            
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const query = searchInput.value.trim();
+                    if (query) {
+                        window.location.href = '{{ url_for("trip_list") }}?q=' + encodeURIComponent(query);
+                    }
+                }
+                if (e.key === 'Escape') {
+                    navbar.classList.remove('search-expanded');
+                    searchInput.value = '';
+                    searchInput.blur();
+                }
+            });
+            
+            document.addEventListener('click', function(e) {
+                if (!searchWrapper.contains(e.target)) {
+                    navbar.classList.remove('search-expanded');
+                }
+            });
+
+            const navToggle = document.getElementById('nav-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileMenuClose = document.getElementById('mobile-menu-close');
+            const mobileMenuLinks = document.querySelectorAll('.mobile-menu-link');
+
+            function openMobileMenu() {
+                navbar.classList.add('nav-open');
+                mobileMenu.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeMobileMenu() {
+                navbar.classList.remove('nav-open');
+                mobileMenu.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+
+            navToggle.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (mobileMenu.classList.contains('active')) {
+                    closeMobileMenu();
+                } else {
+                    openMobileMenu();
+                }
+            });
+
+            mobileMenuClose.addEventListener('click', closeMobileMenu);
+
+            mobileMenuLinks.forEach(function(link) {
+                link.addEventListener('click', closeMobileMenu);
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!mobileMenu.contains(e.target) && !navToggle.contains(e.target)) {
+                    closeMobileMenu();
+                }
+            });
+
+            const carousels = document.querySelectorAll('.page-header-carousel');
+            carousels.forEach(function(carousel) {
+                const slides = carousel.querySelectorAll('.carousel-slide');
+                const dots = carousel.querySelectorAll('.carousel-dot');
+                let currentIndex = 0;
+                let autoPlayTimer;
+
+                function goToSlide(index) {
+                    slides[currentIndex].classList.remove('active');
+                    dots[currentIndex].classList.remove('active');
+                    currentIndex = index;
+                    slides[currentIndex].classList.add('active');
+                    dots[currentIndex].classList.add('active');
+                }
+
+                function nextSlide() {
+                    const nextIndex = (currentIndex + 1) % slides.length;
+                    goToSlide(nextIndex);
+                }
+
+                function startAutoPlay() {
+                    autoPlayTimer = setInterval(nextSlide, 4000);
+                }
+
+                function stopAutoPlay() {
+                    clearInterval(autoPlayTimer);
+                }
+
+                dots.forEach(function(dot, index) {
+                    dot.addEventListener('click', function() {
+                        goToSlide(index);
+                        stopAutoPlay();
+                        startAutoPlay();
+                    });
+                });
+
+                startAutoPlay();
+            });
+        });
+    </script>
+</body>
+</html>

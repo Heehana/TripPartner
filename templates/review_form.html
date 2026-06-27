@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}评价用户 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="back-link" style="color: rgba(255,255,255,0.8); margin-bottom: 16px; display: inline-block;">← 返回行程详情</a>
+        <h1 class="page-title">评价同行用户</h1>
+        <p class="page-subtitle">对「{{ to_user.username }}」在「{{ trip.title }}」中的表现进行评价</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="form-container" style="max-width: 600px; margin: 0 auto;">
+            <form method="POST" action="{{ url_for('review_user', trip_id=trip.id, to_user_id=to_user.id) }}">
+                <div class="form-group">
+                    <label class="form-label">评分 <span class="required">*</span></label>
+                    <div class="star-rating" style="display: flex; gap: 8px; font-size: 36px; cursor: pointer; margin-top: 8px;">
+                        <input type="hidden" name="rating" id="rating-input" value="">
+                        <span class="star" data-value="1" style="color: #ddd; transition: color 0.2s;">★</span>
+                        <span class="star" data-value="2" style="color: #ddd; transition: color 0.2s;">★</span>
+                        <span class="star" data-value="3" style="color: #ddd; transition: color 0.2s;">★</span>
+                        <span class="star" data-value="4" style="color: #ddd; transition: color 0.2s;">★</span>
+                        <span class="star" data-value="5" style="color: #ddd; transition: color 0.2s;">★</span>
+                    </div>
+                    <div id="rating-text" style="margin-top: 8px; font-size: 14px; color: #888;">请点击星星评分</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="comment" class="form-label">评价内容 <span class="required">*</span></label>
+                    <textarea id="comment" name="comment" class="form-input" rows="5" placeholder="请描述您的同行体验，例如：对方是否守时、沟通是否顺畅、旅行体验如何等..." required></textarea>
+                </div>
+
+                <div class="form-actions" style="display: flex; gap: 16px; margin-top: 32px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">提交评价</button>
+                    <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="btn btn-secondary" style="flex: 1; text-align: center;">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const stars = document.querySelectorAll('.star');
+    const ratingInput = document.getElementById('rating-input');
+    const ratingText = document.getElementById('rating-text');
+    const ratingLabels = ['', '非常差', '较差', '一般', '良好', '非常好'];
+
+    stars.forEach(star => {
+        star.addEventListener('click', function() {
+            const value = parseInt(this.dataset.value);
+            ratingInput.value = value;
+            ratingText.textContent = ratingLabels[value];
+            ratingText.style.color = '#667eea';
+
+            stars.forEach((s, index) => {
+                if (index < value) {
+                    s.style.color = '#f59e0b';
+                } else {
+                    s.style.color = '#ddd';
+                }
+            });
+        });
+
+        star.addEventListener('mouseenter', function() {
+            const value = parseInt(this.dataset.value);
+            stars.forEach((s, index) => {
+                if (index < value) {
+                    s.style.color = '#f59e0b';
+                } else {
+                    s.style.color = '#ddd';
+                }
+            });
+        });
+    });
+
+    document.querySelector('.star-rating').addEventListener('mouseleave', function() {
+        const currentValue = parseInt(ratingInput.value) || 0;
+        stars.forEach((s, index) => {
+            if (index < currentValue) {
+                s.style.color = '#f59e0b';
+            } else {
+                s.style.color = '#ddd';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}消息通知 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape4.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">消息通知</h1>
+        <p class="page-subtitle">查看与你的行程相关的所有动态</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="notifications-wrapper">
+            <!-- 标签页导航 -->
+            <div class="tab-nav">
+                <button type="button" class="tab-btn active" onclick="switchTab('notifications')" data-tab="notifications">
+                    通知消息
+                    {% if unread_count > 0 %}
+                    <span class="tab-badge">{{ unread_count }}</span>
+                    {% endif %}
+                </button>
+                <button type="button" class="tab-btn" onclick="switchTab('likes')" data-tab="likes">
+                    点赞记录
+                    {% if liked_trips %}
+                    <span class="tab-badge tab-badge-gray">{{ liked_trips|length }}</span>
+                    {% endif %}
+                </button>
+                <button type="button" class="tab-btn" onclick="switchTab('favorites')" data-tab="favorites">
+                    收藏记录
+                    {% if favorite_trips %}
+                    <span class="tab-badge tab-badge-gray">{{ favorite_trips|length }}</span>
+                    {% endif %}
+                </button>
+            </div>
+
+            <!-- 通知消息面板 -->
+            <div class="tab-panel active" id="panel-notifications">
+                {% if notifications %}
+                <div class="notifications-list">
+                    {% for n in notifications %}
+                    <div class="notification-item {% if not n.is_read %}notification-unread{% endif %}" data-id="{{ n.id }}">
+                        <div class="notification-icon">{{ type_icons.get(n.type, '📢') }}</div>
+                        <div class="notification-content">
+                            <div class="notification-title">{{ n.title }}</div>
+                            <div class="notification-message">{{ n.message }}</div>
+                            <div class="notification-meta">
+                                <span class="notification-time">{{ n.created_at }}</span>
+                                {% if n.trip_id %}
+                                <a href="{{ url_for('trip_detail', trip_id=n.trip_id) }}" class="notification-link">查看行程 →</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if not n.is_read %}
+                        <button type="button" class="notification-read-btn" onclick="markRead({{ n.id }}, this)" title="标记为已读">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 6L9 17l-5-5"/>
+                            </svg>
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon"></div>
+                    <h3 class="empty-title">暂无通知</h3>
+                    <p class="empty-desc">当有人报名你的行程或行程状态变更时，你会在这里收到通知</p>
+                    <a href="{{ url_for('trip_list') }}" class="btn-primary">去探索行程</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 点赞记录面板 -->
+            <div class="tab-panel" id="panel-likes">
+                {% if liked_trips %}
+                <div class="record-trips-grid">
+                    {% for trip in liked_trips %}
+                    <div class="record-trip-card">
+                        <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="record-trip-image">
+                            {% if trip.image_url %}
+                            <img src="{{ trip.image_url }}" alt="{{ trip.title }}">
+                            {% else %}
+                            <div class="record-trip-placeholder">{{ trip.destination }}</div>
+                            {% endif %}
+                            <span class="status-pill status-{{ trip.status_info.color }}">{{ trip.status_info.label }}</span>
+                        </a>
+                        <div class="record-trip-body">
+                            <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" style="color: inherit;">
+                                <h3 class="record-trip-title">{{ trip.title }}</h3>
+                            </a>
+                            <div class="record-trip-meta">
+                                <span>{{ trip.destination }}</span>
+                                <span>{{ trip.date }}</span>
+                            </div>
+                            <div class="record-trip-time">点赞于 {{ trip.liked_at }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon"></div>
+                    <h3 class="empty-title">还没有点赞过任何行程</h3>
+                    <p class="empty-desc">看到喜欢的行程就点个赞吧，好内容值得被认可</p>
+                    <a href="{{ url_for('trip_list') }}" class="btn-primary">去发现好行程</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 收藏记录面板 -->
+            <div class="tab-panel" id="panel-favorites">
+                {% if favorite_trips %}
+                <div class="record-trips-grid">
+                    {% for trip in favorite_trips %}
+                    <div class="record-trip-card">
+                        <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="record-trip-image">
+                            {% if trip.image_url %}
+                            <img src="{{ trip.image_url }}" alt="{{ trip.title }}">
+                            {% else %}
+                            <div class="record-trip-placeholder">{{ trip.destination }}</div>
+                            {% endif %}
+                            <span class="status-pill status-{{ trip.status_info.color }}">{{ trip.status_info.label }}</span>
+                        </a>
+                        <div class="record-trip-body">
+                            <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" style="color: inherit;">
+                                <h3 class="record-trip-title">{{ trip.title }}</h3>
+                            </a>
+                            <div class="record-trip-meta">
+                                <span>{{ trip.destination }}</span>
+                                <span>{{ trip.date }}</span>
+                            </div>
+                            <div class="record-trip-time">收藏于 {{ trip.favorited_at }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">🔖</div>
+                    <h3 class="empty-title">还没有收藏任何行程</h3>
+                    <p class="empty-desc">收藏感兴趣的行程，方便随时查看和对比</p>
+                    <a href="{{ url_for('trip_list') }}" class="btn-primary">去发现好行程</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function markRead(notificationId, btn) {
+    fetch('/notifications/' + notificationId + '/read', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const item = btn.closest('.notification-item');
+            item.classList.remove('notification-unread');
+            btn.remove();
+            updateBadge(-1);
+        }
+    });
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'panel-' + tabName);
+    });
+}
+
+function updateBadge(delta) {
+    const tabBtn = document.querySelector('.tab-btn[data-tab="notifications"]');
+    const badge = tabBtn.querySelector('.tab-badge');
+    if (badge) {
+        let count = parseInt(badge.textContent) + delta;
+        if (count <= 0) {
+            badge.remove();
+        } else {
+            badge.textContent = count;
+        }
+    }
+    const navBadge = document.querySelector('.notification-badge');
+    if (navBadge) {
+        let count = parseInt(navBadge.textContent) + delta;
+        if (count <= 0) {
+            navBadge.remove();
+        } else {
+            navBadge.textContent = count;
+        }
+    }
+}
+</script>
+{% endblock %}

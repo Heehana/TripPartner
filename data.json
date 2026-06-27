@@ -1,0 +1,447 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "email": "admin@trippartner.com",
+      "gender": "女",
+      "created_at": "2026-06-01"
+    },
+    {
+      "id": 2,
+      "username": "tester1",
+      "email": "2482315548@qq.com",
+      "password": "123456",
+      "gender": "女",
+      "created_at": "2026-06-25"
+    },
+    {
+      "id": 3,
+      "username": "test",
+      "email": "123456@qq.com",
+      "password": "123456",
+      "gender": "男",
+      "created_at": "2026-06-25",
+      "is_banned": true,
+      "banned_at": "2026-06-25 20:21:44"
+    },
+    {
+      "id": 4,
+      "username": "test3",
+      "email": "112233@qq.com",
+      "password": "123456",
+      "gender": "女",
+      "created_at": "2026-06-25"
+    }
+  ],
+  "trips": [
+    {
+      "id": 1,
+      "title": "云南大理6日深度游",
+      "destination": "云南大理",
+      "date": "2026-07-15",
+      "people_needed": 4,
+      "current_people": 3,
+      "description": "计划去云南大理深度游，环洱海骑行、登苍山、逛古城、体验白族文化。喜欢慢旅行、摄影的朋友一起！行程可以商量，我们是两个90后女生，性格开朗好相处。",
+      "contact": "微信：xiaoli123",
+      "status": "recruiting",
+      "image_prompt": "云南大理洱海风景，蓝天白云，湖水清澈，远处有苍山，阳光明媚，高清风景摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": [
+        {
+          "name": "小明",
+          "contact": "13800138000",
+          "message": "我也喜欢摄影，想加入！",
+          "status": "confirmed",
+          "created_at": "2026-06-20 10:00:00"
+        },
+        {
+          "name": "p2",
+          "contact": "2222",
+          "message": "22222",
+          "status": "confirmed",
+          "created_at": "2026-06-25 12:27:07"
+        },
+        {
+          "name": "qq",
+          "contact": "112233",
+          "message": "",
+          "status": "rejected",
+          "created_at": "2026-06-25 14:07:41"
+        },
+        {
+          "name": "qq",
+          "contact": "112233",
+          "message": "",
+          "status": "pending",
+          "created_at": "2026-06-25 14:08:19"
+        },
+        {
+          "name": "小邱",
+          "contact": "112233",
+          "message": "",
+          "status": "pending",
+          "created_at": "2026-06-25 14:08:39"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "川西小环线自驾",
+      "destination": "四川成都",
+      "date": "2026-08-01",
+      "people_needed": 3,
+      "current_people": 3,
+      "description": "川西小环线自驾游，成都出发，途经四姑娘山、丹巴、新都桥、稻城亚丁。已有3人，还缺1个会开车的小伙伴。全程AA，油费过路费平摊。",
+      "contact": "微信：driving_wang",
+      "status": "full",
+      "image_prompt": "川西高原雪山公路风景，蓝天白云，金黄色草原，远处雪山，自驾游，高清风景摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": []
+    },
+    {
+      "id": 3,
+      "title": "日本关西7日自由行",
+      "destination": "日本大阪",
+      "date": "2026-09-10",
+      "people_needed": 2,
+      "current_people": 2,
+      "description": "大阪、京都、奈良7日自由行，主要逛吃逛吃+拍照，不赶行程。已有一个女生，想再找一个女生一起拼房。签证机票已出。",
+      "contact": "微信：japan_travel",
+      "status": "full",
+      "image_prompt": "日本京都伏见稻荷大社千本鸟居，红色鸟居，日式建筑，樱花，唯美风景，高清摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": [
+        {
+          "name": "124",
+          "contact": "123",
+          "message": "123",
+          "status": "confirmed",
+          "created_at": "2026-06-21 14:00:00"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "西藏拉萨+纳木错5日",
+      "destination": "西藏拉萨",
+      "date": "2026-06-20",
+      "people_needed": 4,
+      "current_people": 4,
+      "description": "拉萨布达拉宫、大昭寺、纳木错5日游，已经结束了，发出来留个纪念。",
+      "contact": "微信：tibet_2024",
+      "status": "ended",
+      "image_prompt": "西藏布达拉宫，蓝天白云，高原风光，雄伟建筑，藏式风格，高清风景摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": []
+    },
+    {
+      "id": 5,
+      "title": "厦门鼓浪屿3日周末游",
+      "destination": "福建厦门",
+      "date": "2026-07-05",
+      "people_needed": 2,
+      "current_people": 2,
+      "description": "周末去厦门玩3天，鼓浪屿+曾厝垵+环岛路骑行。找个搭子一起吃海鲜，拍拍照。男女不限，好相处就行。",
+      "contact": "微信：xiamen_fun",
+      "status": "full",
+      "image_prompt": "厦门鼓浪屿海边风景，蓝天白云，沙滩海浪，文艺建筑，小清新风格，高清摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": [
+        {
+          "name": "3335",
+          "contact": "445",
+          "message": "5665",
+          "status": "confirmed",
+          "created_at": "2026-06-22 09:00:00"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "云南大理6日游行",
+      "destination": "云南大理",
+      "date": "2026-06-24",
+      "people_needed": 5,
+      "current_people": 2,
+      "description": "Day1结队出发 Day2游玩...Day6返程",
+      "contact": "liliy123",
+      "status": "recruiting",
+      "image_prompt": "云南大理古城夜景，灯火阑珊，石板路，白族建筑，温馨氛围，高清摄影",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": [
+        {
+          "name": "454",
+          "contact": "656",
+          "message": "23",
+          "status": "confirmed",
+          "created_at": "2026-06-23 16:00:00"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "testtrip1",
+      "destination": "广州",
+      "date": "2026-06-27",
+      "people_needed": 19,
+      "current_people": 2,
+      "description": "triptriptrip1",
+      "contact": "11111111111",
+      "status": "recruiting",
+      "image_prompt": "广州街景",
+      "creator_id": 2,
+      "creator_name": "tester1",
+      "applications": [
+        {
+          "name": "张三",
+          "contact": "13800138000",
+          "message": "",
+          "status": "confirmed",
+          "created_at": "2026-06-25 12:20:28"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "深圳2日游-看艺术展",
+      "destination": "深圳",
+      "date": "2026-06-19",
+      "people_needed": 5,
+      "current_people": 2,
+      "description": "速刷万象天地巨人展，毕加索、马蒂斯壁毯展，有兴趣的uu来找我！",
+      "contact": "123446789",
+      "status": "recruiting",
+      "image_prompt": "深圳艺术展",
+      "creator_id": 1,
+      "creator_name": "admin",
+      "applications": [
+        {
+          "name": "p1",
+          "contact": "1111111",
+          "message": "1111111",
+          "status": "confirmed",
+          "created_at": "2026-06-25 12:11:00"
+        }
+      ]
+    }
+  ],
+  "notifications": [
+    {
+      "id": 1,
+      "user_id": 1,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「我压迫报名」报名了你的行程「12356」",
+      "trip_id": 7,
+      "is_read": true,
+      "created_at": "2026-06-25 11:00:00"
+    },
+    {
+      "id": 2,
+      "user_id": 1,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「p1」报名了你的行程「testtrip2」",
+      "trip_id": 9,
+      "is_read": true,
+      "created_at": "2026-06-25 12:11:04"
+    },
+    {
+      "id": 3,
+      "user_id": 2,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「张三」报名了你的行程「testtrip1」，请及时确认",
+      "trip_id": 8,
+      "is_read": true,
+      "created_at": "2026-06-25 12:20:28"
+    },
+    {
+      "id": 4,
+      "user_id": 1,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「qq」报名了你的行程「云南大理6日深度游」，请及时确认",
+      "trip_id": 1,
+      "is_read": true,
+      "created_at": "2026-06-25 14:07:41"
+    },
+    {
+      "id": 5,
+      "user_id": 1,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「qq」报名了你的行程「云南大理6日深度游」，请及时确认",
+      "trip_id": 1,
+      "is_read": true,
+      "created_at": "2026-06-25 14:08:19"
+    },
+    {
+      "id": 6,
+      "user_id": 1,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「小邱」报名了你的行程「云南大理6日深度游」，请及时确认",
+      "trip_id": 1,
+      "is_read": true,
+      "created_at": "2026-06-25 14:08:39"
+    },
+    {
+      "id": 7,
+      "user_id": 3,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「qqd」报名了你的行程「Japan」，请及时确认",
+      "trip_id": 11,
+      "is_read": true,
+      "created_at": "2026-06-25 14:48:12"
+    },
+    {
+      "id": 8,
+      "user_id": 3,
+      "type": "application",
+      "title": "收到新的报名申请",
+      "message": "「qqd」报名了你的行程「Japan」，请及时确认",
+      "trip_id": 11,
+      "is_read": true,
+      "created_at": "2026-06-25 14:52:59"
+    },
+    {
+      "id": 9,
+      "user_id": 3,
+      "type": "status_change",
+      "title": "行程状态已更新",
+      "message": "你的行程「Japan」状态已变更为「已满」",
+      "trip_id": 11,
+      "is_read": true,
+      "created_at": "2026-06-25 14:54:40"
+    },
+    {
+      "id": 10,
+      "user_id": 3,
+      "type": "status_change",
+      "title": "行程状态已更新",
+      "message": "你的行程「11」状态已变更为「已满」",
+      "trip_id": 10,
+      "is_read": true,
+      "created_at": "2026-06-25 14:54:45"
+    }
+  ],
+  "likes": [
+    {
+      "id": 2,
+      "user_id": 2,
+      "trip_id": 3,
+      "created_at": "2026-06-25 10:30:00"
+    },
+    {
+      "id": 3,
+      "user_id": 1,
+      "trip_id": 1,
+      "created_at": "2026-06-25 12:09:03"
+    }
+  ],
+  "favorites": [
+    {
+      "id": 1,
+      "user_id": 2,
+      "trip_id": 1,
+      "created_at": "2026-06-25 10:05:00"
+    },
+    {
+      "id": 2,
+      "user_id": 2,
+      "trip_id": 5,
+      "created_at": "2026-06-25 11:00:00"
+    },
+    {
+      "id": 3,
+      "user_id": 1,
+      "trip_id": 3,
+      "created_at": "2026-06-25 12:09:15"
+    }
+  ],
+  "reports": [
+    {
+      "id": 1,
+      "from_user_id": 3,
+      "to_user_id": 1,
+      "trip_id": 0,
+      "type": "spam",
+      "description": "1",
+      "status": "rejected",
+      "created_at": "2026-06-25 14:15:47"
+    },
+    {
+      "id": 2,
+      "from_user_id": 4,
+      "to_user_id": 3,
+      "trip_id": 0,
+      "type": "false_info",
+      "description": "11",
+      "status": "resolved",
+      "created_at": "2026-06-25 15:02:10"
+    }
+  ],
+  "blacklists": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "blocked_user_id": 1,
+      "created_at": "2026-06-25 14:16:14"
+    }
+  ],
+  "emergency_contacts": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "name": "YANQI QIU",
+      "phone": "13650089338",
+      "relation": "父母",
+      "created_at": "2026-06-25 14:18:31"
+    }
+  ],
+  "emergency_syncs": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "contact_id": 1,
+      "contact_name": "YANQI QIU",
+      "trip_id": 10,
+      "trip_title": "11",
+      "trip_destination": "22",
+      "trip_date": "2026-06-27",
+      "sync_method": "站内通知",
+      "created_at": "2026-06-25 14:19:04"
+    },
+    {
+      "id": 2,
+      "user_id": 3,
+      "contact_id": 1,
+      "contact_name": "YANQI QIU",
+      "trip_id": 11,
+      "trip_title": "Japan",
+      "trip_destination": "Japan",
+      "trip_date": "2026-06-27",
+      "sync_method": "站内通知",
+      "created_at": "2026-06-25 14:47:34"
+    }
+  ],
+  "safety_settings": [
+    {
+      "user_id": 4,
+      "enabled": true,
+      "hide_contact": true,
+      "hide_name": true,
+      "updated_at": "2026-06-25 14:40:05"
+    }
+  ]
+}

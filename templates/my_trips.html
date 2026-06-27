@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}我的行程 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-image" style="background-image: url('{{ url_for('static', filename='images/landscape5.jpg') }}');">
+    <div class="page-header-overlay"></div>
+    <div class="container">
+        <h1 class="page-title">我的行程</h1>
+        <p class="page-subtitle">管理你发布的所有旅行行程</p>
+    </div>
+</section>
+
+<section class="section trip-list-section">
+    <div class="container">
+        <!-- 统计卡片 -->
+        <div class="profile-stats">
+            <div class="stat-card">
+                <span class="stat-card-number">{{ stats.total }}</span>
+                <span class="stat-card-label">总行程</span>
+            </div>
+            <div class="stat-card stat-card-green">
+                <span class="stat-card-number">{{ stats.recruiting }}</span>
+                <span class="stat-card-label">招募中</span>
+            </div>
+            <div class="stat-card stat-card-orange">
+                <span class="stat-card-number">{{ stats.full }}</span>
+                <span class="stat-card-label">已满</span>
+            </div>
+            <div class="stat-card stat-card-gray">
+                <span class="stat-card-number">{{ stats.ended }}</span>
+                <span class="stat-card-label">已结束</span>
+            </div>
+            <div class="stat-card stat-card-blue">
+                <span class="stat-card-number">{{ stats.pending_applications }}</span>
+                <span class="stat-card-label">待确认报名</span>
+            </div>
+        </div>
+
+        {% if trips %}
+        <div class="trip-grid">
+            {% for trip in trips %}
+            <div class="trip-card">
+                <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="trip-card-image">
+                    <div class="card-image">
+                        {% if trip.image_url %}
+                        <img src="{{ trip.image_url }}" alt="{{ trip.title }}" class="card-img">
+                        {% else %}
+                        <div class="card-placeholder">
+                            <span class="placeholder-icon">📍</span>
+                            <span class="placeholder-text">{{ trip.destination }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="card-image-overlay"></div>
+                        <span class="status-pill status-{{ trip.status_info.color }}">
+                            {{ trip.status_info.label }}
+                        </span>
+                        <div class="card-destination-tag">
+                            {{ trip.destination }}
+                        </div>
+                    </div>
+                </a>
+                <div class="card-body">
+                    <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" style="color: inherit;">
+                        <h3 class="card-title">{{ trip.title }}</h3>
+                    </a>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            {{ trip.date }}
+                        </span>
+                        <span class="meta-item">
+                            {{ trip.current_people }}/{{ trip.people_needed }}人
+                        </span>
+                        <span class="meta-item">
+                            {{ trip.applications|length }} 人报名
+                        </span>
+                    </div>
+                    <p class="card-desc">{{ trip.description[:60] }}{% if trip.description|length > 60 %}...{% endif %}</p>
+                    <div class="my-trip-actions">
+                        <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="card-link">查看详情</a>
+                        <a href="{{ url_for('edit_trip', trip_id=trip.id) }}" class="card-link edit-link">编辑</a>
+                        <form action="{{ url_for('delete_my_trip', trip_id=trip.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('确定要删除此行程吗？删除后不可恢复。')">
+                            <button type="submit" class="card-link delete-link">删除</button>
+                        </form>
+                    </div>
+
+                    {% if trip.applications %}
+                    <div class="applicants-preview">
+                        <div class="applicants-preview-title">
+                            <span>📝</span> 报名者 ({{ trip.applications|length }})
+                        </div>
+                        {% for app in trip.applications %}
+                        <div class="applicant-preview-item">
+                            <div class="applicant-preview-avatar">{{ app.name[0]|upper }}</div>
+                            <div class="applicant-preview-info">
+                                <div class="applicant-preview-header">
+                                    <span class="applicant-preview-name">{{ app.name }}</span>
+                                    {% if app.status == 'pending' %}
+                                    <span class="app-status-pill app-status-pending">待确认</span>
+                                    {% elif app.status == 'confirmed' %}
+                                    <span class="app-status-pill app-status-confirmed">已确认</span>
+                                    {% elif app.status == 'rejected' %}
+                                    <span class="app-status-pill app-status-rejected">已拒绝</span>
+                                    {% endif %}
+                                </div>
+                                <span class="applicant-preview-contact">{{ app.contact }}</span>
+                            </div>
+                            {% if app.status == 'pending' %}
+                            <div class="applicant-preview-actions">
+                                <button type="button" class="app-detail-btn" onclick="showDetail({{ trip.id }}, {{ loop.index0 }})" title="查看详情">👁</button>
+                                <button type="button" class="app-confirm-btn" onclick="handleConfirm({{ trip.id }}, {{ loop.index0 }}, this)" title="确认报名">✓</button>
+                                <button type="button" class="app-reject-btn" onclick="handleReject({{ trip.id }}, {{ loop.index0 }}, this)" title="拒绝报名">✕</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🎒</div>
+            <h3 class="empty-title">还没有发布行程</h3>
+            <p class="empty-desc">快去发布你的第一个旅行行程，找到志同道合的旅伴吧</p>
+            <a href="{{ url_for('create_trip') }}" class="btn-primary">发布行程</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 报名详情弹窗 -->
+<div class="modal-overlay" id="detail-modal" onclick="closeDetail(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3 class="modal-title">报名详情</h3>
+            <button type="button" class="modal-close" onclick="closeDetail()">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+            <!-- 动态填充 -->
+        </div>
+        <div class="modal-footer" id="modal-footer">
+            <!-- 动态填充 -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const appData = {};
+{% for trip in trips %}
+appData[{{ trip.id }}] = {{ trip.applications|tojson }};
+{% endfor %}
+
+function showDetail(tripId, appIndex) {
+    const apps = appData[tripId];
+    if (!apps || !apps[appIndex]) return;
+    const app = apps[appIndex];
+
+    const body = document.getElementById('modal-body');
+    const footer = document.getElementById('modal-footer');
+
+    // 查找报名用户ID（通过用户名匹配）
+    let applicantUserId = null;
+    {% for user in all_users|default([]) %}
+    if (app.name === '{{ user.username }}') {
+        applicantUserId = {{ user.id }};
+    }
+    {% endfor %}
+
+    body.innerHTML = `
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">姓名</span>
+            <span class="modal-detail-value">${app.name}</span>
+        </div>
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">联系方式</span>
+            <span class="modal-detail-value">${app.contact}</span>
+        </div>
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">报名时间</span>
+            <span class="modal-detail-value">${app.created_at || '—'}</span>
+        </div>
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">当前状态</span>
+            <span class="modal-detail-value">
+                <span class="app-status-pill app-status-${app.status}">${app.status === 'pending' ? '待确认' : app.status === 'confirmed' ? '已确认' : '已拒绝'}</span>
+            </span>
+        </div>
+        ${app.message ? `
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">留言</span>
+            <span class="modal-detail-value modal-detail-message">${app.message}</span>
+        </div>
+        ` : ''}
+        ${applicantUserId ? `
+        <div class="modal-detail-row">
+            <span class="modal-detail-label">用户主页</span>
+            <span class="modal-detail-value">
+                <a href="/organizer/${applicantUserId}" target="_blank" style="color: #667eea; text-decoration: none; font-weight: 600;">查看主页 →</a>
+            </span>
+        </div>
+        ` : ''}
+    `;
+
+    if (app.status === 'pending') {
+        footer.innerHTML = `
+            <button type="button" class="btn-primary" onclick="handleConfirm(${tripId}, ${appIndex}); closeDetail();">确认报名</button>
+            <button type="button" class="btn-secondary" onclick="handleReject(${tripId}, ${appIndex}); closeDetail();">拒绝报名</button>
+        `;
+        footer.style.display = 'flex';
+    } else {
+        footer.style.display = 'none';
+    }
+
+    document.getElementById('detail-modal').classList.add('active');
+}
+
+function closeDetail(e) {
+    if (e && e.target !== document.getElementById('detail-modal')) return;
+    document.getElementById('detail-modal').classList.remove('active');
+}
+
+function handleConfirm(tripId, appIndex) {
+    fetch('/trip/' + tripId + '/applications/' + appIndex + '/confirm', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function handleReject(tripId, appIndex) {
+    if (!confirm('确定要拒绝该报名吗？')) return;
+    fetch('/trip/' + tripId + '/applications/' + appIndex + '/reject', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+</script>
+{% endblock %}
