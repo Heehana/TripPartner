@@ -42,7 +42,7 @@
                 <div class="notifications-list">
                     {% for n in notifications %}
                     <div class="notification-item {% if not n.is_read %}notification-unread{% endif %}" data-id="{{ n.id }}">
-                        <div class="notification-icon">{{ type_icons.get(n.type, '📢') }}</div>
+                        <div class="notification-icon">{{ type_icons.get(n.type, '') }}</div>
                         <div class="notification-content">
                             <div class="notification-title">{{ n.title }}</div>
                             <div class="notification-message">{{ n.message }}</div>

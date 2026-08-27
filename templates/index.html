@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}{{ site_name }} - 找旅伴，一起出发{% endblock %}
+{% block title %}{{ site_name }} - 找到一起出发的人{% endblock %}
 
 {% block content %}
-<!-- Hero 区域 - Flashpack 风格 -->
+<!-- Hero 区域 -->
 <section class="hero hero-with-image">
     <div class="hero-bg-image">
         <img src="{{ hero_image }}" alt="旅行风景" class="hero-img">
@@ -11,19 +11,18 @@
     <div class="hero-overlay"></div>
     <div class="hero-content">
         <h1 class="hero-title hero-title-large">
-            一人出发 <span class="highlight">结伴而归</span>
+            同频启程 <span class="highlight">安心结伴</span>
         </h1>
         <p class="hero-subtitle hero-subtitle-large">
-            专为年轻人打造的旅行搭子平台，找到志同道合的伙伴，一起探索世界
+            把时间留给风景 把筛选交给我们 在出发前 为你匹配步调一致的同路人
         </p>
         
-        <!-- 搜索框已移至导航栏 -->
         <div class="hero-actions">
-            <a href="{{ url_for('trip_list') }}" class="hero-btn hero-btn-primary">
-                ✦ 找搭子
+            <a href="{{ url_for('trip_list', category='activity') }}" class="hero-btn hero-btn-primary">
+                寻找同场搭子
             </a>
             <a href="{{ url_for('create_trip') }}" class="hero-btn hero-btn-outline">
-                发布行程
+                发布同行计划
             </a>
         </div>
 
@@ -46,13 +45,49 @@
     </div>
 </section>
 
-<!-- 最新行程 -->
+<!-- 快速筛选 -->
+<section class="section quick-filter-section">
+    <div class="container">
+        <div class="quick-filter-bar">
+            <form class="quick-filter-form" action="{{ url_for('trip_list') }}" method="get">
+                <div class="quick-filter-row">
+                    <div class="quick-filter-field">
+                        <label class="quick-filter-label">活动名称/目的地</label>
+                        <input type="text" name="q" placeholder="搜索活动、目的地..." class="quick-filter-input">
+                    </div>
+                    <div class="quick-filter-field">
+                        <label class="quick-filter-label">活动日期</label>
+                        <input type="date" name="activity_date" class="quick-filter-input">
+                    </div>
+                    <div class="quick-filter-field">
+                        <label class="quick-filter-label">出发城市</label>
+                        <input type="text" name="departure_city" placeholder="例如：北京、上海..." class="quick-filter-input">
+                    </div>
+                    <div class="quick-filter-field">
+                        <label class="quick-filter-label">出行类型</label>
+                        <select name="trip_type" class="quick-filter-input">
+                            <option value="">全部类型</option>
+                            {% for tt in trip_types %}
+                            <option value="{{ tt }}">{{ tt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="quick-filter-field quick-filter-action">
+                        <button type="submit" class="btn-primary">搜索</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- 最新推荐行程 -->
 <section class="section latest-trips">
     <div class="container">
         <div class="section-header">
             <div class="section-title-wrap">
                 <span class="section-tag">热门推荐</span>
-                <h2 class="section-title">最新发布行程</h2>
+                <h2 class="section-title">发现同行计划</h2>
             </div>
             <a href="{{ url_for('trip_list') }}" class="see-all">查看全部 →</a>
         </div>
@@ -72,6 +107,9 @@
                     <span class="status-pill status-{{ trip.status_info.color }}">
                         {{ trip.status_info.label }}
                     </span>
+                    {% if trip.get('trip_type') %}
+                    <span class="trip-type-pill">{{ trip.trip_type }}</span>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     <h3 class="card-title">{{ trip.title }}</h3>
@@ -86,6 +124,9 @@
                             {{ trip.current_people }}/{{ trip.people_needed }}人
                         </span>
                     </div>
+                    {% if trip.get('activity_name') %}
+                    <div class="card-activity-name">{{ trip.activity_name }}</div>
+                    {% endif %}
                     <div class="card-desc-tooltip">{{ trip.description }}</div>
                     <div class="card-organizer card-organizer-clickable" onclick="event.stopPropagation(); window.location.href='{{ url_for('organizer', user_id=trip.creator_id) }}'">
                         <div class="card-organizer-avatar">{{ trip.creator_name[0]|upper }}</div>

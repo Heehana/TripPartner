@@ -7,7 +7,7 @@
     <div class="page-header-overlay"></div>
     <div class="container">
         <h1 class="page-title">我的行程</h1>
-        <p class="page-subtitle">管理你发布的所有旅行行程</p>
+        <p class="page-subtitle">管理你发布和参加的旅行行程</p>
     </div>
 </section>
 
@@ -17,7 +17,7 @@
         <div class="profile-stats">
             <div class="stat-card">
                 <span class="stat-card-number">{{ stats.total }}</span>
-                <span class="stat-card-label">总行程</span>
+                <span class="stat-card-label">已发布</span>
             </div>
             <div class="stat-card stat-card-green">
                 <span class="stat-card-number">{{ stats.recruiting }}</span>
@@ -35,12 +35,26 @@
                 <span class="stat-card-number">{{ stats.pending_applications }}</span>
                 <span class="stat-card-label">待确认报名</span>
             </div>
+            <div class="stat-card stat-card-purple">
+                <span class="stat-card-number">{{ stats.joined }}</span>
+                <span class="stat-card-label">我参加的</span>
+            </div>
+        </div>
+
+        <!-- Tab切换 -->
+        <div class="my-trip-tabs">
+            <button type="button" class="my-trip-tab active" data-tab="created" onclick="switchTab('created')">
+                我发布的 ({{ my_trips_count }})
+            </button>
+            <button type="button" class="my-trip-tab" data-tab="joined" onclick="switchTab('joined')">
+                我参加的 ({{ joined_trips_count }})
+            </button>
         </div>
 
         {% if trips %}
         <div class="trip-grid">
             {% for trip in trips %}
-            <div class="trip-card">
+            <div class="trip-card" data-role="{{ trip._my_role }}">
                 <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="trip-card-image">
                     <div class="card-image">
                         {% if trip.image_url %}
@@ -78,13 +92,15 @@
                     <p class="card-desc">{{ trip.description[:60] }}{% if trip.description|length > 60 %}...{% endif %}</p>
                     <div class="my-trip-actions">
                         <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="card-link">查看详情</a>
+                        {% if trip._my_role == 'creator' %}
                         <a href="{{ url_for('edit_trip', trip_id=trip.id) }}" class="card-link edit-link">编辑</a>
                         <form action="{{ url_for('delete_my_trip', trip_id=trip.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('确定要删除此行程吗？删除后不可恢复。')">
                             <button type="submit" class="card-link delete-link">删除</button>
                         </form>
+                        {% endif %}
                     </div>
 
-                    {% if trip.applications %}
+                    {% if trip._my_role == 'creator' and trip.applications %}
                     <div class="applicants-preview">
                         <div class="applicants-preview-title">
                             <span>📝</span> 报名者 ({{ trip.applications|length }})
@@ -112,8 +128,63 @@
                                 <button type="button" class="app-reject-btn" onclick="handleReject({{ trip.id }}, {{ loop.index0 }}, this)" title="拒绝报名">✕</button>
                             </div>
                             {% endif %}
+                            {% if app.status == 'confirmed' %}
+                            <div class="applicant-preview-actions">
+                                {% set agreement_status = app.get('_agreement_status') %}
+                                {% if agreement_status %}
+                                <a href="{{ url_for('agreement_page', trip_id=trip.id, app_idx=loop.index0) }}" class="agreement-status-link">
+                                    <span class="agreement-pill agreement-pill-{{ agreement_status }}">
+                                        {% if agreement_status == '待填写' %}约定单：待填写
+                                        {% elif agreement_status == '待对方确认' %}约定单：待对方确认
+                                        {% elif agreement_status == '双方已确认' %}约定单：双方已确认
+                                        {% else %}{{ agreement_status }}
+                                        {% endif %}
+                                    </span>
+                                </a>
+                                {% else %}
+                                <a href="{{ url_for('agreement_page', trip_id=trip.id, app_idx=loop.index0) }}" class="agreement-status-link">
+                                    <span class="agreement-pill agreement-pill-none">约定单：未创建（点击创建）</span>
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% endif %}
                         </div>
                         {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if trip._my_role == 'applicant' and trip._my_app %}
+                    <div class="applicants-preview">
+                        <div class="applicants-preview-title">
+                            <span>✅</span> 我的报名
+                        </div>
+                        <div class="applicant-preview-item">
+                            <div class="applicant-preview-info">
+                                <div class="applicant-preview-header">
+                                    <span class="applicant-preview-name">发起人：{{ trip.creator_name }}</span>
+                                    <span class="app-status-pill app-status-confirmed">已确认</span>
+                                </div>
+                            </div>
+                            <div class="applicant-preview-actions">
+                                {% set app = trip._my_app %}
+                                {% set agreement_status = app.get('_agreement_status') %}
+                                {% if agreement_status %}
+                                <a href="{{ url_for('agreement_page', trip_id=trip.id, app_idx=trip._my_app_idx) }}" class="agreement-status-link">
+                                    <span class="agreement-pill agreement-pill-{{ agreement_status }}">
+                                        {% if agreement_status == '待填写' %}约定单：待填写
+                                        {% elif agreement_status == '待对方确认' %}约定单：待对方确认
+                                        {% elif agreement_status == '双方已确认' %}约定单：双方已确认
+                                        {% else %}{{ agreement_status }}
+                                        {% endif %}
+                                    </span>
+                                </a>
+                                {% else %}
+                                <a href="{{ url_for('agreement_page', trip_id=trip.id, app_idx=loop.index0) }}" class="agreement-status-link">
+                                    <span class="agreement-pill agreement-pill-none">约定单：未创建（点击创建）</span>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
                     {% endif %}
                 </div>
@@ -123,9 +194,10 @@
         {% else %}
         <div class="empty-state">
             <div class="empty-icon">🎒</div>
-            <h3 class="empty-title">还没有发布行程</h3>
-            <p class="empty-desc">快去发布你的第一个旅行行程，找到志同道合的旅伴吧</p>
-            <a href="{{ url_for('create_trip') }}" class="btn-primary">发布行程</a>
+            <h3 class="empty-title">还没有行程</h3>
+            <p class="empty-desc">去首页发现感兴趣的行程，或者发布你的第一个旅行行程吧</p>
+            <a href="{{ url_for('index') }}" class="btn-primary" style="margin-right:8px;">发现行程</a>
+            <a href="{{ url_for('create_trip') }}" class="btn-secondary">发布行程</a>
         </div>
         {% endif %}
     </div>
@@ -151,9 +223,27 @@
 {% block scripts %}
 <script>
 const appData = {};
-{% for trip in trips %}
+{% for trip in trips if trip._my_role == 'creator' %}
 appData[{{ trip.id }}] = {{ trip.applications|tojson }};
 {% endfor %}
+
+function switchTab(tab) {
+    document.querySelectorAll('.my-trip-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.my-trip-tab[data-tab="${tab}"]`).classList.add('active');
+
+    document.querySelectorAll('.trip-card').forEach(card => {
+        if (tab === 'created' && card.dataset.role === 'creator') {
+            card.style.display = '';
+        } else if (tab === 'joined' && card.dataset.role === 'applicant') {
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// 默认显示"我发布的"tab
+switchTab('created');
 
 function showDetail(tripId, appIndex) {
     const apps = appData[tripId];

@@ -33,19 +33,49 @@
 
 <section class="section trip-list-section">
     <div class="container">
+        <!-- 分类 Tab -->
+        <div class="category-tabs">
+            <a href="{{ url_for('trip_list', q=query, status=status_filter, trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="category-tab {% if not category %}active{% endif %}">全部行程</a>
+            <a href="{{ url_for('trip_list', category='activity', q=query, status=status_filter, trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="category-tab {% if category == 'activity' %}active{% endif %}">同场活动</a>
+            <a href="{{ url_for('trip_list', category='normal', q=query, status=status_filter, trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="category-tab {% if category == 'normal' %}active{% endif %}">普通旅行</a>
+        </div>
+
         <!-- 筛选栏 -->
         <div class="filter-bar">
             <form class="filter-form" action="{{ url_for('trip_list') }}" method="get">
+                {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
                 <div class="filter-search">
                     <input type="text" name="q" value="{{ query }}" placeholder="搜索目的地或标题..." class="filter-input">
                     <button type="submit" class="filter-btn">搜索</button>
                 </div>
+                <div class="filter-row">
+                    <div class="filter-field">
+                        <input type="text" name="departure_city" value="{{ departure_city_filter }}" placeholder="出发城市" class="filter-input-sm">
+                    </div>
+                    <div class="filter-field">
+                        <input type="text" name="activity_city" value="{{ activity_city_filter }}" placeholder="活动城市" class="filter-input-sm">
+                    </div>
+                    <div class="filter-field">
+                        <input type="date" name="activity_date" value="{{ activity_date_filter }}" class="filter-input-sm">
+                    </div>
+                    <div class="filter-field">
+                        <select name="trip_type" class="filter-input-sm">
+                            <option value="">出行类型</option>
+                            {% for tt in trip_types %}
+                            <option value="{{ tt }}" {% if trip_type_filter == tt %}selected{% endif %}>{{ tt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <input type="text" name="interest_tag" value="{{ interest_tag_filter }}" placeholder="同好标签" class="filter-input-sm">
+                    </div>
+                </div>
                 <div class="filter-status">
                     <span class="filter-label">状态筛选：</span>
-                    <a href="{{ url_for('trip_list', q=query) }}" class="filter-tag {% if not status_filter %}active{% endif %}">全部</a>
-                    <a href="{{ url_for('trip_list', q=query, status='recruiting') }}" class="filter-tag {% if status_filter == 'recruiting' %}active{% endif %}">招募中</a>
-                    <a href="{{ url_for('trip_list', q=query, status='full') }}" class="filter-tag {% if status_filter == 'full' %}active{% endif %}">已满</a>
-                    <a href="{{ url_for('trip_list', q=query, status='ended') }}" class="filter-tag {% if status_filter == 'ended' %}active{% endif %}">已结束</a>
+                    <a href="{{ url_for('trip_list', category=category, q=query, trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="filter-tag {% if not status_filter %}active{% endif %}">全部</a>
+                    <a href="{{ url_for('trip_list', category=category, q=query, status='recruiting', trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="filter-tag {% if status_filter == 'recruiting' %}active{% endif %}">招募中</a>
+                    <a href="{{ url_for('trip_list', category=category, q=query, status='full', trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="filter-tag {% if status_filter == 'full' %}active{% endif %}">已满</a>
+                    <a href="{{ url_for('trip_list', category=category, q=query, status='ended', trip_type=trip_type_filter, activity_city=activity_city_filter, activity_date=activity_date_filter, departure_city=departure_city_filter, interest_tag=interest_tag_filter) }}" class="filter-tag {% if status_filter == 'ended' %}active{% endif %}">已结束</a>
                 </div>
             </form>
         </div>
@@ -55,7 +85,7 @@
             共找到 <strong>{{ trips|length }}</strong> 条行程
             {% if query %}
                 ，搜索关键词："<strong>{{ query }}</strong>"
-                <a href="{{ url_for('trip_list') }}" class="clear-search">清除搜索</a>
+                <a href="{{ url_for('trip_list', category=category) }}" class="clear-search">清除搜索</a>
             {% endif %}
         </div>
 
@@ -77,6 +107,9 @@
                     <span class="status-pill status-{{ trip.status_info.color }}">
                         {{ trip.status_info.label }}
                     </span>
+                    {% if trip.get('trip_type') %}
+                    <span class="trip-type-pill">{{ trip.trip_type }}</span>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     <h3 class="card-title">{{ trip.title }}</h3>
@@ -91,6 +124,9 @@
                             {{ trip.current_people }}/{{ trip.people_needed }}人
                         </span>
                     </div>
+                    {% if trip.get('activity_name') %}
+                    <div class="card-activity-name">{{ trip.activity_name }}</div>
+                    {% endif %}
                     <div class="card-desc-tooltip">{{ trip.description }}</div>
                     <div class="card-organizer card-organizer-clickable" onclick="event.stopPropagation(); window.location.href='{{ url_for('organizer', user_id=trip.creator_id) }}'">
                         <div class="card-organizer-avatar">{{ trip.creator_name[0]|upper }}</div>
@@ -111,8 +147,11 @@
         <div class="empty-state">
             <div class="empty-icon">🔍</div>
             <h3 class="empty-title">暂无匹配的行程</h3>
-            <p class="empty-desc">换个关键词试试，或者自己发布一个行程吧</p>
-            <a href="{{ url_for('create_trip') }}" class="btn-primary">发布行程</a>
+            <p class="empty-desc">换个关键词试试，或者自己发布一个同行计划吧</p>
+            <div class="empty-actions">
+                <a href="{{ url_for('trip_list', category=category) }}" class="btn-secondary">清除筛选</a>
+                <a href="{{ url_for('create_trip') }}" class="btn-primary">发布同行计划</a>
+            </div>
         </div>
         {% endif %}
     </div>

@@ -18,6 +18,9 @@
                     <span class="status-pill status-{{ trip.status_info.color }} status-large">
                         {{ trip.status_info.label }}
                     </span>
+                    {% if trip.get('trip_type') %}
+                    <span class="trip-type-badge">{{ trip.trip_type }}</span>
+                    {% endif %}
                     <h1 class="detail-title">{{ trip.title }}</h1>
                     <div class="detail-meta">
                         <span class="meta-big">
@@ -44,11 +47,102 @@
                     {% endif %}
                 </div>
 
+                <!-- V3：活动信息卡片 -->
+                {% if trip.get('trip_type') %}
+                <div class="detail-info-card">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">活动类型</span>
+                            <span class="info-value">{{ trip.trip_type }}</span>
+                        </div>
+                        {% if trip.get('activity_name') %}
+                        <div class="info-item">
+                            <span class="info-label">活动名称</span>
+                            <span class="info-value">{{ trip.activity_name }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('activity_date') %}
+                        <div class="info-item">
+                            <span class="info-label">活动日期</span>
+                            <span class="info-value">{{ trip.activity_date }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('activity_city') %}
+                        <div class="info-item">
+                            <span class="info-label">活动城市</span>
+                            <span class="info-value">{{ trip.activity_city }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('departure_city') and trip.get('activity_city') %}
+                        <div class="info-item">
+                            <span class="info-label">出发城市 → 活动城市</span>
+                            <span class="info-value">{{ trip.departure_city }} → {{ trip.activity_city }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('companion_needs') and trip.companion_needs|length > 0 %}
+                        <div class="info-item info-item-full">
+                            <span class="info-label">同行需求</span>
+                            <div class="tag-list">
+                                {% for need in trip.companion_needs %}
+                                <span class="tag-item">{{ need }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('budget_range') %}
+                        <div class="info-item">
+                            <span class="info-label">预算范围</span>
+                            <span class="info-value">{{ trip.budget_range }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('interest_tags') and trip.interest_tags|length > 0 %}
+                        <div class="info-item info-item-full">
+                            <span class="info-label">同好标签</span>
+                            <div class="tag-list">
+                                {% for tag in trip.interest_tags %}
+                                <span class="tag-item tag-item-interest">{{ tag }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('gender_preference') %}
+                        <div class="info-item">
+                            <span class="info-label">性别偏好</span>
+                            <span class="info-value">{{ trip.gender_preference }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('room_sharing_preference') %}
+                        <div class="info-item">
+                            <span class="info-label">是否接受拼房</span>
+                            <span class="info-value">{{ trip.room_sharing_preference }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('post_activity_travel_preference') %}
+                        <div class="info-item">
+                            <span class="info-label">是否接受活动后同游</span>
+                            <span class="info-value">{{ trip.post_activity_travel_preference }}</span>
+                        </div>
+                        {% endif %}
+                        {% if trip.get('travel_pace') %}
+                        <div class="info-item">
+                            <span class="info-label">旅行节奏</span>
+                            <span class="info-value">{{ trip.travel_pace }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="detail-content">
-                    <h2 class="detail-subtitle">行程描述</h2>
                     <div class="detail-desc">
                         {{ trip.description }}
                     </div>
+                    {% if trip.get('boundary_notes') %}
+                    <div class="boundary-notes">
+                        <h3 class="boundary-notes-title">特别说明</h3>
+                        <p>{{ trip.boundary_notes }}</p>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <!-- 点赞收藏按钮 -->
@@ -76,7 +170,7 @@
                     <form class="apply-form" action="{{ url_for('apply_trip', trip_id=trip.id) }}" method="post">
                         <div class="form-group">
                             <label class="form-label">姓名 <span class="required">*</span></label>
-                            <input type="text" name="name" class="form-input" placeholder="请输入您的姓名" required>
+                            <input type="text" name="name" class="form-input" placeholder="请输入您的姓名" value="{{ current_user.username if current_user else '' }}" required>
                         </div>
                         <div class="form-group">
                             <label class="form-label">联系方式 <span class="required">*</span></label>
@@ -114,6 +208,18 @@
                     </a>
                 </div>
                 {% endif %}
+
+                <!-- 安全提示卡 -->
+                <div class="safety-tips-card">
+                    <div class="safety-tips-header">
+                        <span class="safety-tips-title">安全提示</span>
+                    </div>
+                    <ul class="safety-tips-list">
+                        <li>首次见面建议选择公共场所</li>
+                        <li>不要公开精确住址、酒店房间号等敏感信息</li>
+                        <li>拼房、费用和取消规则建议在申请通过后通过同行约定单确认</li>
+                    </ul>
+                </div>
             </div>
 
             <!-- 右侧侧边栏 -->
@@ -130,19 +236,48 @@
                             </div>
                         </div>
                     </a>
+                    <!-- 认证与同行记录 -->
+                    <div class="organizer-credential">
+                        <div class="credential-item">
+                            <span class="credential-icon">🏅</span>
+                            <span class="credential-label">信用等级</span>
+                            <span class="credential-value credential-{{ credit_level.color }}">{{ credit_level.label }}</span>
+                        </div>
+                        <div class="credential-item">
+                            <span class="credential-icon">📊</span>
+                            <span class="credential-label">信用评分</span>
+                            <span class="credential-value">{{ credit_score }}分</span>
+                        </div>
+                        <div class="credential-item">
+                            <span class="credential-icon">🗺️</span>
+                            <span class="credential-label">历史行程</span>
+                            <span class="credential-value">{{ creator_trip_count }}次</span>
+                        </div>
+                        {% if creator_reviews|length > 0 %}
+                        <div class="credential-item">
+                            <span class="credential-icon">⭐</span>
+                            <span class="credential-label">评价</span>
+                            <span class="credential-value">{{ avg_rating }}分 · {{ creator_reviews|length }}条</span>
+                        </div>
+                        {% else %}
+                        <div class="credential-item">
+                            <span class="credential-icon">⭐</span>
+                            <span class="credential-label">评价</span>
+                            <span class="credential-value">暂无评价</span>
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="sidebar-card">
                     <h3 class="sidebar-title">联系方式</h3>
                     {% if hide_contact %}
                     <div class="contact-info" style="opacity: 0.6;">
-                        <span class="contact-icon">🔒</span>
                         <span class="contact-text" style="filter: blur(4px); user-select: none;">***********</span>
                     </div>
-                    <p class="contact-tip" style="color: #ec4899;">🔒 该用户开启了隐私保护，报名被确认后可查看联系方式</p>
+                    <p class="contact-tip" style="color: #ec4899;">该用户开启了隐私保护，报名被确认后可查看联系方式</p>
                     {% else %}
                     <div class="contact-info">
-                        <span class="contact-icon">📞</span>
                         <span class="contact-text">{{ trip.contact }}</span>
                     </div>
                     <p class="contact-tip">报名后发起人会尽快联系您</p>
@@ -180,6 +315,11 @@
                                 {% endif %}
                                 {% if app.message %}
                                 <span class="applicant-msg">{{ app.message[:20] }}{% if app.message|length > 20 %}...{% endif %}</span>
+                                {% endif %}
+                                {% if app.status == 'confirmed' and agreements_map.get(loop.index0) %}
+                                <a href="{{ url_for('agreement_page', trip_id=trip.id, app_idx=loop.index0) }}" class="applicant-agreement-link">
+                                    查看约定单
+                                </a>
                                 {% endif %}
                             </div>
                         </div>

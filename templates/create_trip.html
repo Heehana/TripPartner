@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}发布行程 - {{ site_name }}{% endblock %}
+{% block title %}发布同行计划 - {{ site_name }}{% endblock %}
 
 {% block content %}
 <section class="page-header page-header-carousel">
@@ -20,8 +20,8 @@
     </div>
     <div class="page-header-overlay"></div>
     <div class="container">
-        <h1 class="page-title">发布行程</h1>
-        <p class="page-subtitle">发布你的旅行计划，找到志同道合的搭子</p>
+        <h1 class="page-title">发布同行计划</h1>
+        <p class="page-subtitle">发布你的活动同行计划，找到志同道合的搭子一起出发</p>
     </div>
     <div class="carousel-dots">
         <button class="carousel-dot active" data-index="0"></button>
@@ -35,52 +35,264 @@
     <div class="container">
         <div class="create-form-wrapper">
             <form class="create-form" action="{{ url_for('create_trip') }}" method="post">
-                <div class="form-group">
-                    <label class="form-label">行程标题 <span class="required">*</span></label>
-                    <input type="text" name="title" class="form-input" value="{{ form_data.get('title', '') }}" placeholder="例如：云南大理6日深度游">
-                    <span class="form-hint">给你的行程起一个吸引人的标题</span>
-                </div>
 
-                <div class="form-row">
-                    <div class="form-group form-col">
+                <!-- ========== 第一组：活动与行程信息 ========== -->
+                <div class="form-section">
+                    <h3 class="form-section-title">活动与行程信息</h3>
+
+                    <div class="form-group">
+                        <label class="form-label">出行类型 <span class="required">*</span></label>
+                        <select name="trip_type" id="trip_type" class="form-input" required onchange="toggleActivityFields()">
+                            <option value="">请选择出行类型</option>
+                            {% for tt in trip_types %}
+                            <option value="{{ tt }}" {% if form_data.get('trip_type') == tt %}selected{% endif %}>{{ tt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="activity_fields" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">活动名称 <span class="required">*</span></label>
+                            <input type="text" name="activity_name" class="form-input" value="{{ form_data.get('activity_name', '') }}" placeholder="例如：周杰伦2026巡回演唱会">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group form-col">
+                                <label class="form-label">活动城市 <span class="required">*</span></label>
+                                <input type="text" name="activity_city" class="form-input" value="{{ form_data.get('activity_city', '') }}" placeholder="例如：北京">
+                            </div>
+                            <div class="form-group form-col">
+                                <label class="form-label">活动日期 <span class="required">*</span></label>
+                                <input type="date" name="activity_date" class="form-input" value="{{ form_data.get('activity_date', '') }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="normal_trip_hint" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">活动名称</label>
+                            <input type="text" name="activity_name" class="form-input" value="{{ form_data.get('activity_name', '') }}" placeholder="选填，普通旅行可留空">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group form-col">
+                                <label class="form-label">活动城市 <span class="required">*</span></label>
+                                <input type="text" name="activity_city" class="form-input" value="{{ form_data.get('activity_city', '') }}" placeholder="例如：北京">
+                            </div>
+                            <div class="form-group form-col">
+                                <label class="form-label">活动日期</label>
+                                <input type="date" name="activity_date" class="form-input" value="{{ form_data.get('activity_date', '') }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-col">
+                            <label class="form-label">出发城市 <span class="required">*</span></label>
+                            <input type="text" name="departure_city" class="form-input" value="{{ form_data.get('departure_city', '') }}" placeholder="例如：上海">
+                        </div>
+                        <div class="form-group form-col">
+                            <label class="form-label">出发日期 <span class="required">*</span></label>
+                            <input type="date" name="departure_date" class="form-input" value="{{ form_data.get('departure_date', '') }}">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">返程日期</label>
+                        <input type="date" name="return_date" class="form-input" value="{{ form_data.get('return_date', '') }}">
+                        <span class="form-hint">选填，如为单日行程可留空</span>
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label">目的地 <span class="required">*</span></label>
                         <input type="text" name="destination" class="form-input" value="{{ form_data.get('destination', '') }}" placeholder="例如：云南大理">
                     </div>
-                    <div class="form-group form-col">
-                        <label class="form-label">出发日期 <span class="required">*</span></label>
-                        <input type="date" name="date" class="form-input" value="{{ form_data.get('date', '') }}">
+
+                    <div class="form-group">
+                        <label class="form-label">行程标题 <span class="required">*</span></label>
+                        <input type="text" name="title" class="form-input" value="{{ form_data.get('title', '') }}" placeholder="例如：大理草莓音乐节找搭子">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-col">
+                            <label class="form-label">需要人数 <span class="required">*</span></label>
+                            <input type="number" name="people_needed" class="form-input" value="{{ form_data.get('people_needed', '') }}" min="2" max="20" placeholder="总人数（含自己）">
+                        </div>
+                        <div class="form-group form-col">
+                            <label class="form-label">预计同行人数 <span class="required">*</span></label>
+                            <input type="number" name="expected_people" class="form-input" value="{{ form_data.get('expected_people', '') }}" min="1" max="50" placeholder="你之外还想找几人">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">预算范围 <span class="required">*</span></label>
+                        <select name="budget_range" class="form-input" required>
+                            <option value="">请选择预算范围</option>
+                            {% for br in budget_ranges %}
+                            <option value="{{ br }}" {% if form_data.get('budget_range') == br %}selected{% endif %}>{{ br }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label">需要人数 <span class="required">*</span></label>
-                    <input type="number" name="people_needed" class="form-input form-input-small" value="{{ form_data.get('people_needed', '') }}" min="2" max="20" placeholder="例如：4">
-                    <span class="form-hint">总共需要多少人（包括你自己）</span>
+                <!-- ========== 第二组：同行需求与偏好 ========== -->
+                <div class="form-section">
+                    <h3 class="form-section-title">同行需求与偏好</h3>
+
+                    <div class="form-group">
+                        <label class="form-label">同行需求 <span class="required">*</span>（可多选）</label>
+                        <div class="checkbox-group">
+                            {% for cn in companion_needs_options %}
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="companion_needs_cb" value="{{ cn }}"
+                                    {% if cn in form_data.get('companion_needs', '').split(',') or form_data.get('companion_needs', '').find(cn) != -1 %}checked{% endif %}
+                                    onchange="syncCompanionNeeds()">
+                                <span>{{ cn }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    <input type="hidden" name="companion_needs" id="companion_needs_input" value="{{ form_data.get('companion_needs', '') }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">性别偏好 <span class="required">*</span></label>
+                        <select name="gender_preference" class="form-input" required>
+                            <option value="">请选择性别偏好</option>
+                            {% for gp in gender_preferences %}
+                            <option value="{{ gp }}" {% if form_data.get('gender_preference') == gp %}selected{% endif %}>{{ gp }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-col">
+                            <label class="form-label">是否接受拼房 <span class="required">*</span></label>
+                            <select name="room_sharing_preference" class="form-input" required>
+                                <option value="">请选择</option>
+                                {% for rs in room_sharing_options %}
+                                <option value="{{ rs }}" {% if form_data.get('room_sharing_preference') == rs %}selected{% endif %}>{{ rs }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group form-col">
+                            <label class="form-label">是否接受活动后同游 <span class="required">*</span></label>
+                            <select name="post_activity_travel_preference" class="form-input" required>
+                                <option value="">请选择</option>
+                                {% for pa in post_activity_travel_options %}
+                                <option value="{{ pa }}" {% if form_data.get('post_activity_travel_preference') == pa %}selected{% endif %}>{{ pa }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">作息/旅行节奏</label>
+                        <select name="travel_pace" class="form-input">
+                            <option value="">请选择（选填）</option>
+                            {% for tp in travel_pace_options %}
+                            <option value="{{ tp }}" {% if form_data.get('travel_pace') == tp %}selected{% endif %}>{{ tp }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label">行程描述 <span class="required">*</span></label>
-                    <textarea name="description" class="form-textarea" rows="8" placeholder="详细介绍一下你的行程计划、行程安排、对搭子的期望等...">{{ form_data.get('description', '') }}</textarea>
-                </div>
+                <!-- ========== 第三组：补充说明 ========== -->
+                <div class="form-section">
+                    <h3 class="form-section-title">补充说明</h3>
 
-                <div class="form-group">
-                    <label class="form-label">联系方式 <span class="required">*</span></label>
-                    <input type="text" name="contact" class="form-input" value="{{ form_data.get('contact', '') }}" placeholder="例如：微信：xiaoli123">
-                    <span class="form-hint">请填写微信或电话，方便搭子联系你</span>
-                </div>
+                    <div class="form-group">
+                        <label class="form-label">同好标签</label>
+                        <input type="text" name="interest_tags" class="form-input" value="{{ form_data.get('interest_tags', '') }}" placeholder="例如：Kpop,摇滚,摄影,桌游。多个标签用逗号分隔">
+                        <span class="form-hint">选填，让有共同爱好的搭子更快找到你</span>
+                    </div>
 
-                <div class="form-group">
-                    <label class="form-label">封面图片描述</label>
-                    <input type="text" name="image_prompt" class="form-input" value="{{ form_data.get('image_prompt', '') }}" placeholder="例如：云南大理洱海风景，蓝天白云，高清摄影">
-                    <span class="form-hint">描述你想要的封面图，留空将自动生成目的地风景图</span>
+                    <div class="form-group">
+                        <label class="form-label">行程描述 <span class="required">*</span></label>
+                        <textarea name="description" class="form-textarea" rows="8" placeholder="详细介绍一下你的行程计划、活动安排、对搭子的期望等...">{{ form_data.get('description', '') }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">补充边界说明</label>
+                        <textarea name="boundary_notes" class="form-textarea" rows="4" placeholder="有什么需要提前说明的边界或注意事项？例如：住宿标准、饮食偏好、不接受临时取消等...">{{ form_data.get('boundary_notes', '') }}</textarea>
+                        <span class="form-hint form-hint-warning">未经过平台身份验证，请勿填写身份证号、精确住址、酒店房间号、银行卡号等个人敏感信息。同行期间注意人身和财产安全。</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">联系方式 <span class="required">*</span></label>
+                        <input type="text" name="contact" class="form-input" value="{{ form_data.get('contact', '') }}" placeholder="例如：微信：xiaoli123">
+                        <span class="form-hint">报名确认后，搭子会通过此方式联系你</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">封面图片描述</label>
+                        <input type="text" name="image_prompt" class="form-input" value="{{ form_data.get('image_prompt', '') }}" placeholder="例如：音乐节现场，舞台灯光，人群欢呼，高清摄影">
+                        <span class="form-hint">描述你想要的封面图，留空将自动根据活动生成</span>
+                    </div>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary btn-large">发布行程</button>
+                    <button type="submit" class="btn-primary btn-large">发布同行计划</button>
                     <a href="{{ url_for('index') }}" class="btn-secondary">取消</a>
                 </div>
             </form>
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleActivityFields() {
+    var tripType = document.getElementById('trip_type').value;
+    var activityFields = document.getElementById('activity_fields');
+    var normalTripHint = document.getElementById('normal_trip_hint');
+    var activityNameInput = activityFields.querySelector('input[name="activity_name"]');
+    var activityDateInput = activityFields.querySelector('input[name="activity_date"]');
+    var normalNameInput = normalTripHint.querySelector('input[name="activity_name"]');
+    var normalDateInput = normalTripHint.querySelector('input[name="activity_date"]');
+
+    if (tripType === '普通旅行') {
+        activityFields.style.display = 'none';
+        normalTripHint.style.display = 'block';
+        // 普通旅行时，activity_name 和 activity_date 非必填，清空 required
+        activityNameInput.required = false;
+        activityDateInput.required = false;
+        normalNameInput.required = false;
+        normalDateInput.required = false;
+    } else if (tripType !== '') {
+        activityFields.style.display = 'block';
+        normalTripHint.style.display = 'none';
+        // 非普通旅行时，activity_name 和 activity_date 必填
+        activityNameInput.required = true;
+        activityDateInput.required = true;
+        normalNameInput.required = false;
+        normalDateInput.required = false;
+    } else {
+        activityFields.style.display = 'none';
+        normalTripHint.style.display = 'none';
+        activityNameInput.required = false;
+        activityDateInput.required = false;
+        normalNameInput.required = false;
+        normalDateInput.required = false;
+    }
+    syncCompanionNeeds();
+}
+
+function syncCompanionNeeds() {
+    var checkboxes = document.querySelectorAll('input[name="companion_needs_cb"]:checked');
+    var values = [];
+    checkboxes.forEach(function(cb) {
+        values.push(cb.value);
+    });
+    document.getElementById('companion_needs_input').value = values.join(',');
+}
+
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function() {
+    toggleActivityFields();
+});
+
+// 表单提交前同步一次
+document.querySelector('.create-form').addEventListener('submit', function() {
+    syncCompanionNeeds();
+});
+</script>
 {% endblock %}

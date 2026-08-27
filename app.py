@@ -18,6 +18,27 @@ STATUS_MAP = {
     'ended': {'label': '已结束', 'color': 'gray'}
 }
 
+# 出行类型选项
+TRIP_TYPES = ['演唱会', '音乐节', '线下活动', '普通旅行', '漫展/展览', '体育赛事', '户外活动', '其他']
+
+# 预算范围选项
+BUDGET_RANGES = ['500元以下', '500-1000元', '1000-2000元', '2000元以上', '可沟通']
+
+# 同行需求选项
+COMPANION_NEEDS_OPTIONS = ['活动同行', '交通同行', '拼房', '活动后同游', '进一步沟通']
+
+# 性别偏好选项
+GENDER_PREFERENCES = ['不限', '仅限女性', '仅限男性']
+
+# 拼房选项
+ROOM_SHARING_OPTIONS = ['接受', '不接受', '视情况沟通']
+
+# 活动后同游选项
+POST_ACTIVITY_TRAVEL_OPTIONS = ['接受', '不接受', '视情况沟通']
+
+# 旅行节奏选项
+TRAVEL_PACE_OPTIONS = ['早起特种兵', '轻松慢游', '活动结束即返程', '可沟通']
+
 # 图片生成 API 地址
 IMAGE_API_BASE = "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image"
 
@@ -112,6 +133,188 @@ def create_notification(user_id, type, title, message, trip_id=None):
     data['notifications'].append(notification)
     save_data(data)
     return notification
+
+
+# ===== 同行约定单 =====
+
+def get_agreement_by_application(trip_id, app_idx):
+    """根据行程ID和报名索引获取约定单"""
+    data = load_data()
+    for a in data.get('agreements', []):
+        if a['trip_id'] == trip_id and a['application_id'] == app_idx:
+            return a
+    return None
+
+
+def create_agreement(trip_id, app_idx, creator_id, applicant_id):
+    """创建空约定单，状态为待填写"""
+    data = load_data()
+    if 'agreements' not in data:
+        data['agreements'] = []
+    new_id = max([a['id'] for a in data['agreements']], default=0) + 1
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    agreement = {
+        'id': new_id,
+        'trip_id': trip_id,
+        'application_id': app_idx,
+        'creator_id': creator_id,
+        'applicant_id': applicant_id,
+        'companion_modes': [],
+        'meeting_time': '',
+        'meeting_location': '',
+        'room_sharing': '待沟通',
+        'daily_expense_rule': '待沟通',
+        'shared_expense_rule': '待沟通',
+        'change_rule': '如行程变更，尽早通知对方；已垫付费用按实际情况协商处理。',
+        'travel_boundary': '视情况安排',
+        'safety_notes': '首次见面选择公共场所；不公开酒店房间号等敏感信息。',
+        'other_notes': '',
+        'creator_confirmed': False,
+        'applicant_confirmed': False,
+        'status': '待填写',
+        'updated_at': now
+    }
+    data['agreements'].append(agreement)
+    save_data(data)
+    return agreement
+
+
+def save_agreement(trip_id, app_idx, form_data, user_id):
+    """保存约定单，更新确认状态"""
+    data = load_data()
+    agreement = None
+    for a in data.get('agreements', []):
+        if a['trip_id'] == trip_id and a['application_id'] == app_idx:
+            agreement = a
+            break
+    if not agreement:
+        return None
+
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    is_creator = user_id == agreement['creator_id']
+
+    # 更新字段
+    companion_modes_raw = form_data.get('companion_modes', '')
+    agreement['companion_modes'] = [m.strip() for m in companion_modes_raw.split(',') if m.strip()] if companion_modes_raw else []
+    agreement['meeting_time'] = form_data.get('meeting_time', '').strip()
+    agreement['meeting_location'] = form_data.get('meeting_location', '').strip()
+    agreement['room_sharing'] = form_data.get('room_sharing', '待沟通').strip()
+    agreement['daily_expense_rule'] = form_data.get('daily_expense_rule', '待沟通').strip()
+    agreement['shared_expense_rule'] = form_data.get('shared_expense_rule', '待沟通').strip()
+    agreement['change_rule'] = form_data.get('change_rule', '如行程变更，尽早通知对方；已垫付费用按实际情况协商处理。').strip()
+    agreement['travel_boundary'] = form_data.get('travel_boundary', '视情况安排').strip()
+    # safety_notes now is static in template, keep it for compatibility
+    agreement['safety_notes'] = form_data.get('safety_notes', '首次见面选择公共场所；不公开酒店房间号等敏感信息。').strip()
+    agreement['other_notes'] = form_data.get('other_notes', '').strip()
+
+    # 更新确认状态
+    old_applicant_confirmed = agreement['applicant_confirmed']
+    old_creator_confirmed = agreement['creator_confirmed']
+    if is_creator:
+        agreement['creator_confirmed'] = True
+        # 如果之前双方都确认了，修改后重置对方确认
+        if agreement['applicant_confirmed']:
+            agreement['applicant_confirmed'] = False
+    else:
+        agreement['applicant_confirmed'] = True
+        if agreement['creator_confirmed']:
+            agreement['creator_confirmed'] = False
+
+    # 更新状态
+    if agreement['creator_confirmed'] and agreement['applicant_confirmed']:
+        agreement['status'] = '双方已确认'
+    elif agreement['creator_confirmed'] or agreement['applicant_confirmed']:
+        agreement['status'] = '待对方确认'
+    else:
+        agreement['status'] = '待填写'
+
+    agreement['updated_at'] = now
+    save_data(data)
+
+    # 发送通知给对方
+    other_id = agreement['applicant_id'] if is_creator else agreement['creator_id']
+    if other_id != 0:  # 有有效用户ID才发通知
+        # 获取行程信息
+        trip_info = None
+        for t in data['trips']:
+            if t['id'] == trip_id:
+                trip_info = t
+                break
+        if trip_info:
+            # 判断状态变化，发送对应通知
+            if agreement['status'] == '双方已确认':
+                # 双方确认完成
+                create_notification(
+                    user_id=other_id,
+                    type='agreement_confirmed',
+                    title='同行约定已完成',
+                    message=f'你们「{trip_info["title"]}」的同行约定双方都已确认，出行前请注意安全。',
+                    trip_id=trip_id
+                )
+            elif agreement['status'] == '待对方确认':
+                # 检查是首次填写还是更新后重置
+                if (old_creator_confirmed and old_applicant_confirmed):
+                    # 对方更新了约定单，需要重新确认
+                    create_notification(
+                        user_id=other_id,
+                        type='agreement_updated',
+                        title='同行约定已更新',
+                        message=f'对方更新了「{trip_info["title"]}」的同行约定，请重新查看并确认。',
+                        trip_id=trip_id
+                    )
+                else:
+                    # 对方已填写，等待对方确认
+                    create_notification(
+                        user_id=other_id,
+                        type='agreement_filled',
+                        title='对方已填写同行约定',
+                        message=f'对方已填写「{trip_info["title"]}」的同行约定，请查看并确认。',
+                        trip_id=trip_id
+                    )
+
+    return agreement
+
+
+def confirm_agreement(trip_id, app_idx, user_id):
+    """确认约定单（仅当对方已填写时使用）"""
+    data = load_data()
+    agreement = None
+    for a in data.get('agreements', []):
+        if a['trip_id'] == trip_id and a['application_id'] == app_idx:
+            agreement = a
+            break
+    if not agreement:
+        return None
+
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    is_creator = user_id == agreement['creator_id']
+
+    if is_creator:
+        agreement['creator_confirmed'] = True
+    else:
+        agreement['applicant_confirmed'] = True
+
+    if agreement['creator_confirmed'] and agreement['applicant_confirmed']:
+        agreement['status'] = '双方已确认'
+        # 双方确认完成，通知双方
+        other_id = agreement['applicant_id'] if is_creator else agreement['creator_id']
+        if other_id != 0:
+            for t in data['trips']:
+                if t['id'] == trip_id:
+                    create_notification(
+                        user_id=other_id,
+                        type='agreement_confirmed',
+                        title='同行约定已完成',
+                        message=f'你们「{t["title"]}」的同行约定双方都已确认，出行前请注意安全。',
+                        trip_id=trip_id
+                    )
+                    break
+    else:
+        agreement['status'] = '待对方确认'
+
+    agreement['updated_at'] = now
+    save_data(data)
+    return agreement
 
 
 def mark_notification_read(notification_id, user_id):
@@ -623,28 +826,52 @@ def is_trip_visible_to_user(trip, viewer_user_id):
 
 @app.route('/')
 def index():
-    """首页 - Hero 大图 + 最新3条行程 + 搜索框"""
+    """首页 - 活动发现 + 快速筛选"""
     data = load_data()
-    # 按日期排序，取最新3条
-    sorted_trips = sorted(data['trips'], key=lambda x: x['date'], reverse=True)
-    latest_trips = sorted_trips[:3]
-    # 给每条行程添加状态显示信息和图片
-    for trip in latest_trips:
+    current_user = get_current_user()
+    trips = data['trips']
+
+    # 分离活动行程和普通行程
+    activity_trips = []
+    normal_trips = []
+    for t in trips:
+        tt = t.get('trip_type', '')
+        if tt and tt != '普通旅行':
+            activity_trips.append(t)
+        else:
+            normal_trips.append(t)
+
+    # 活动行程优先展示，按日期倒序，最多取6条
+    sorted_activity = sorted(activity_trips, key=lambda x: x['date'], reverse=True)[:6]
+    sorted_normal = sorted(normal_trips, key=lambda x: x['date'], reverse=True)[:3]
+
+    # 合并：活动在前，普通在后
+    display_trips = sorted_activity + sorted_normal
+    display_trips = display_trips[:8]
+
+    for trip in display_trips:
         recalc_trip_people(trip)
         trip['status_info'] = get_status_info(trip['status'])
         trip['image_url'] = get_image_url(trip.get('image_prompt', ''), "landscape_16_9")
         ensure_trip_creator(trip)
 
     hero_image = url_for('static', filename='images/hero.jpg')
-    return render_template('index.html', trips=latest_trips, hero_image=hero_image)
+    return render_template('index.html', trips=display_trips, hero_image=hero_image,
+                           trip_types=TRIP_TYPES)
 
 
 @app.route('/trips')
 def trip_list():
-    """搭子列表页 - 卡片式网格布局"""
+    """搭子列表页 - 卡片式网格布局 + 分类Tab + 筛选"""
     data = load_data()
     query = request.args.get('q', '').strip()
     status_filter = request.args.get('status', '').strip()
+    category = request.args.get('category', '').strip()
+    trip_type_filter = request.args.get('trip_type', '').strip()
+    activity_city_filter = request.args.get('activity_city', '').strip()
+    activity_date_filter = request.args.get('activity_date', '').strip()
+    departure_city_filter = request.args.get('departure_city', '').strip()
+    interest_tag_filter = request.args.get('interest_tag', '').strip()
 
     trips = data['trips']
     current_user = get_current_user()
@@ -656,7 +883,43 @@ def trip_list():
             filtered_trips.append(t)
     trips = filtered_trips
 
-    # 按目的地搜索
+    # 分类 Tab 筛选
+    if category == 'activity':
+        trips = [t for t in trips if t.get('trip_type', '') and t.get('trip_type', '') != '普通旅行']
+    elif category == 'normal':
+        trips = [t for t in trips if not t.get('trip_type', '') or t.get('trip_type', '') == '普通旅行']
+
+    # 按出行类型筛选
+    if trip_type_filter:
+        trips = [t for t in trips if t.get('trip_type', '') == trip_type_filter]
+
+    # 按活动城市筛选
+    if activity_city_filter:
+        trips = [t for t in trips if activity_city_filter.lower() in t.get('activity_city', '').lower()]
+
+    # 按活动日期筛选
+    if activity_date_filter:
+        trips = [t for t in trips if t.get('activity_date', '') == activity_date_filter]
+
+    # 按出发城市筛选
+    if departure_city_filter:
+        trips = [t for t in trips if departure_city_filter.lower() in t.get('departure_city', '').lower()]
+
+    # 按同好标签筛选
+    if interest_tag_filter:
+        tag_lower = interest_tag_filter.lower()
+        filtered = []
+        for t in trips:
+            tags = t.get('interest_tags', [])
+            if isinstance(tags, list):
+                if any(tag_lower in tag.lower() for tag in tags):
+                    filtered.append(t)
+            elif isinstance(tags, str):
+                if tag_lower in tags.lower():
+                    filtered.append(t)
+        trips = filtered
+
+    # 按目的地/标题搜索
     if query:
         trips = [t for t in trips if query.lower() in t['destination'].lower() or query.lower() in t['title'].lower()]
 
@@ -674,7 +937,14 @@ def trip_list():
         trip['image_url'] = get_image_url(trip.get('image_prompt', ''), "landscape_16_9")
         ensure_trip_creator(trip)
 
-    return render_template('trips.html', trips=trips, query=query, status_filter=status_filter, status_map=STATUS_MAP)
+    return render_template('trips.html', trips=trips, query=query, status_filter=status_filter,
+                           status_map=STATUS_MAP, category=category,
+                           trip_type_filter=trip_type_filter,
+                           activity_city_filter=activity_city_filter,
+                           activity_date_filter=activity_date_filter,
+                           departure_city_filter=departure_city_filter,
+                           interest_tag_filter=interest_tag_filter,
+                           trip_types=TRIP_TYPES)
 
 
 @app.route('/trip/<int:trip_id>')
@@ -708,9 +978,42 @@ def trip_detail(trip_id):
     # 检查是否应隐藏联系方式
     hide_contact = should_hide_contact(current_user['id'] if current_user else None, trip.get('creator_id'))
 
+    # 组织者信息
+    creator_id = trip.get('creator_id')
+    credit_score = get_user_credit_score(creator_id) if creator_id else 10
+    credit_level = get_credit_level(credit_score)
+    creator_reviews = get_user_reviews(creator_id) if creator_id else []
+    # 组织者历史行程统计
+    data = load_data()
+    creator_trip_count = len([t for t in data.get('trips', []) if t.get('creator_id') == creator_id]) if creator_id else 0
+    # 评价统计
+    rating_counts = [0, 0, 0, 0, 0]  # 1-5星
+    for r in creator_reviews:
+        rating_counts[r['rating'] - 1] += 1
+    avg_rating = round(sum(r['rating'] for r in creator_reviews) / len(creator_reviews), 1) if creator_reviews else 0
+
+    # 获取约定单数据
+    agreements_map = {}
+    for a in data.get('agreements', []):
+        if a['trip_id'] == trip_id:
+            agreements_map[a['application_id']] = a
+
     return render_template('trip_detail.html', trip=trip,
                            has_liked=has_liked, has_favorited=has_favorited,
-                           is_creator=is_creator, hide_contact=hide_contact)
+                           is_creator=is_creator, hide_contact=hide_contact,
+                           trip_types=TRIP_TYPES, budget_ranges=BUDGET_RANGES,
+                           companion_needs_options=COMPANION_NEEDS_OPTIONS,
+                           gender_preferences=GENDER_PREFERENCES,
+                           room_sharing_options=ROOM_SHARING_OPTIONS,
+                           post_activity_travel_options=POST_ACTIVITY_TRAVEL_OPTIONS,
+                           travel_pace_options=TRAVEL_PACE_OPTIONS,
+                           credit_score=credit_score,
+                           credit_level=credit_level,
+                           creator_reviews=creator_reviews,
+                           creator_trip_count=creator_trip_count,
+                           avg_rating=avg_rating,
+                           rating_counts=rating_counts,
+                           agreements_map=agreements_map)
 
 
 @app.route('/create', methods=['GET', 'POST'])
@@ -732,13 +1035,35 @@ def create_trip():
         contact = request.form.get('contact', '').strip()
         image_prompt = request.form.get('image_prompt', '').strip()
 
+        # V3 新字段
+        trip_type = request.form.get('trip_type', '').strip()
+        activity_name = request.form.get('activity_name', '').strip()
+        activity_city = request.form.get('activity_city', '').strip()
+        activity_date = request.form.get('activity_date', '').strip()
+        departure_city = request.form.get('departure_city', '').strip()
+        departure_date = request.form.get('departure_date', '').strip()
+        return_date = request.form.get('return_date', '').strip()
+        budget_range = request.form.get('budget_range', '').strip()
+        interest_tags_raw = request.form.get('interest_tags', '').strip()
+        companion_needs_raw = request.form.get('companion_needs', '').strip()
+        gender_preference = request.form.get('gender_preference', '').strip()
+        room_sharing_preference = request.form.get('room_sharing_preference', '').strip()
+        post_activity_travel_preference = request.form.get('post_activity_travel_preference', '').strip()
+        travel_pace = request.form.get('travel_pace', '').strip()
+        boundary_notes = request.form.get('boundary_notes', '').strip()
+        expected_people = request.form.get('expected_people', '').strip()
+
+        # 处理列表字段
+        interest_tags = [t.strip() for t in interest_tags_raw.split(',') if t.strip()] if interest_tags_raw else []
+        companion_needs = [c.strip() for c in companion_needs_raw.split(',') if c.strip()] if companion_needs_raw else []
+
         # 表单校验
         errors = []
         if not title:
             errors.append('请填写行程标题')
         if not destination:
             errors.append('请填写目的地')
-        if not date:
+        if not date and not departure_date:
             errors.append('请选择出发日期')
         if not people_needed:
             errors.append('请填写需要的人数')
@@ -749,21 +1074,64 @@ def create_trip():
         if not contact:
             errors.append('请填写联系方式')
 
+        # V3 新字段校验
+        if not trip_type:
+            errors.append('请选择出行类型')
+        if not activity_city:
+            errors.append('请填写活动城市')
+        if not departure_city:
+            errors.append('请填写出发城市')
+        if not departure_date:
+            errors.append('请选择出发日期')
+        if not budget_range:
+            errors.append('请选择预算范围')
+        if not companion_needs:
+            errors.append('请选择同行需求')
+        if not gender_preference:
+            errors.append('请选择性别偏好')
+        if not room_sharing_preference:
+            errors.append('请选择是否接受拼房')
+        if not post_activity_travel_preference:
+            errors.append('请选择是否接受活动后同游')
+        if not expected_people:
+            errors.append('请填写预计人数')
+        elif not expected_people.isdigit() or int(expected_people) < 1:
+            errors.append('预计人数必须是大于0的数字')
+
+        # 非普通旅行时活动名称和活动日期必填
+        if trip_type != '普通旅行':
+            if not activity_name:
+                errors.append('请填写活动名称')
+            if not activity_date:
+                errors.append('请选择活动日期')
+
         if errors:
             for error in errors:
                 flash(error, 'error')
-            return render_template('create_trip.html', form_data=request.form)
+            form_data = dict(request.form)
+            form_data['interest_tags'] = interest_tags_raw
+            form_data['companion_needs'] = companion_needs_raw
+            return render_template('create_trip.html', form_data=form_data,
+                                   trip_types=TRIP_TYPES, budget_ranges=BUDGET_RANGES,
+                                   companion_needs_options=COMPANION_NEEDS_OPTIONS,
+                                   gender_preferences=GENDER_PREFERENCES,
+                                   room_sharing_options=ROOM_SHARING_OPTIONS,
+                                   post_activity_travel_options=POST_ACTIVITY_TRAVEL_OPTIONS,
+                                   travel_pace_options=TRAVEL_PACE_OPTIONS)
 
         # 保存新行程
         data = load_data()
         new_id = max([t['id'] for t in data['trips']], default=0) + 1
         if not image_prompt:
-            image_prompt = f"{destination}风景，旅行，高清摄影"
+            if trip_type == '普通旅行':
+                image_prompt = f"{destination}风景，旅行，高清摄影"
+            else:
+                image_prompt = f"{activity_name or destination}活动，{activity_city or destination}，旅行，高清摄影"
         new_trip = {
             'id': new_id,
             'title': title,
             'destination': destination,
-            'date': date,
+            'date': date or departure_date,
             'people_needed': int(people_needed),
             'current_people': 1,
             'description': description,
@@ -772,7 +1140,24 @@ def create_trip():
             'image_prompt': image_prompt,
             'creator_id': current_user['id'],
             'creator_name': current_user['username'],
-            'applications': []
+            'applications': [],
+            # V3 新字段
+            'trip_type': trip_type,
+            'activity_name': activity_name,
+            'activity_city': activity_city,
+            'activity_date': activity_date,
+            'departure_city': departure_city,
+            'departure_date': departure_date,
+            'return_date': return_date,
+            'budget_range': budget_range,
+            'interest_tags': interest_tags,
+            'companion_needs': companion_needs,
+            'gender_preference': gender_preference,
+            'room_sharing_preference': room_sharing_preference,
+            'post_activity_travel_preference': post_activity_travel_preference,
+            'travel_pace': travel_pace,
+            'boundary_notes': boundary_notes,
+            'expected_people': int(expected_people) if expected_people else 1
         }
         data['trips'].append(new_trip)
         save_data(data)
@@ -784,7 +1169,13 @@ def create_trip():
 
         return redirect(url_for('trip_detail', trip_id=new_id))
 
-    return render_template('create_trip.html', form_data={})
+    return render_template('create_trip.html', form_data={},
+                           trip_types=TRIP_TYPES, budget_ranges=BUDGET_RANGES,
+                           companion_needs_options=COMPANION_NEEDS_OPTIONS,
+                           gender_preferences=GENDER_PREFERENCES,
+                           room_sharing_options=ROOM_SHARING_OPTIONS,
+                           post_activity_travel_options=POST_ACTIVITY_TRAVEL_OPTIONS,
+                           travel_pace_options=TRAVEL_PACE_OPTIONS)
 
 
 @app.route('/trip/<int:trip_id>/apply', methods=['POST'])
@@ -827,6 +1218,7 @@ def apply_trip(trip_id):
                 'contact': contact,
                 'message': message,
                 'status': 'pending',
+                'user_id': session.get('user_id', 0),
                 'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             })
             trip_obj = t
@@ -1244,13 +1636,14 @@ def admin_user_detail(user_id):
 
 @app.route('/my_trips')
 def my_trips():
-    """我的行程页面 - 显示当前登录用户创建的所有行程"""
+    """我的行程页面 - 显示当前登录用户创建/参加的所有行程"""
     current_user = get_current_user()
     if not current_user:
         flash('请先登录', 'error')
         return redirect(url_for('login', next=request.url))
 
     data = load_data()
+    # 我发布的行程
     my_trips_list = [t for t in data['trips'] if t.get('creator_id') == current_user['id']]
     my_trips_list = sorted(my_trips_list, key=lambda x: x['date'], reverse=True)
 
@@ -1259,6 +1652,53 @@ def my_trips():
         trip['status_info'] = get_status_info(trip['status'])
         trip['image_url'] = get_image_url(trip.get('image_prompt', ''), "landscape_16_9")
         ensure_trip_creator(trip)
+        # 标记为发布者
+        trip['_my_role'] = 'creator'
+
+    # 我参加的行程（已确认报名的）
+    joined_trips = []
+    user_id = current_user['id']
+    for t in data['trips']:
+        for idx, app in enumerate(t.get('applications', [])):
+            # 优先按 user_id 匹配，兼容旧数据（无 user_id 时按 name 匹配）
+            is_mine = False
+            if app.get('user_id') and app['user_id'] == user_id:
+                is_mine = True
+            elif not app.get('user_id') and app.get('name') == current_user['username']:
+                is_mine = True
+            if is_mine and app.get('status') == 'confirmed':
+                t_copy = dict(t)
+                recalc_trip_people(t_copy)
+                t_copy['status_info'] = get_status_info(t_copy['status'])
+                t_copy['image_url'] = get_image_url(t_copy.get('image_prompt', ''), "landscape_16_9")
+                ensure_trip_creator(t_copy)
+                t_copy['_my_role'] = 'applicant'
+                t_copy['_my_app_idx'] = idx
+                t_copy['_my_app'] = app
+                # 避免重复（如果自己发布的行程也报名了）
+                if t_copy['id'] not in [x['id'] for x in my_trips_list]:
+                    joined_trips.append(t_copy)
+                break
+
+    # 合并：先显示我发布的，再显示我参加的
+    all_my_trips = my_trips_list + joined_trips
+
+    # 获取所有约定单，用于展示状态
+    agreements_map = {}
+    for a in data.get('agreements', []):
+        key = f"{a['trip_id']}_{a['application_id']}"
+        agreements_map[key] = a
+
+    # 为每个行程的报名者添加约定单信息
+    for trip in all_my_trips:
+        for idx, app in enumerate(trip.get('applications', [])):
+            key = f"{trip['id']}_{idx}"
+            agreement = agreements_map.get(key)
+            if agreement:
+                app['_agreement_status'] = agreement['status']
+                app['_agreement_id'] = agreement['id']
+            else:
+                app['_agreement_status'] = None
 
     # 统计
     stats = {
@@ -1270,13 +1710,16 @@ def my_trips():
         'pending_applications': sum(
             len([a for a in t.get('applications', []) if a.get('status') == 'pending'])
             for t in my_trips_list
-        )
+        ),
+        'joined': len(joined_trips)
     }
 
     # 获取所有用户列表，用于匹配报名者
     all_users = data.get('users', [])
 
-    return render_template('my_trips.html', trips=my_trips_list, stats=stats, all_users=all_users)
+    return render_template('my_trips.html', trips=all_my_trips, my_trips_count=len(my_trips_list),
+                           joined_trips_count=len(joined_trips), stats=stats, all_users=all_users,
+                           agreements_map=agreements_map)
 
 
 @app.route('/my_trips/<int:trip_id>/edit', methods=['GET', 'POST'])
@@ -1311,6 +1754,27 @@ def edit_trip(trip_id):
         contact = request.form.get('contact', '').strip()
         image_prompt = request.form.get('image_prompt', '').strip()
 
+        # V3 编辑字段
+        trip_type = request.form.get('trip_type', '').strip()
+        activity_name = request.form.get('activity_name', '').strip()
+        activity_city = request.form.get('activity_city', '').strip()
+        activity_date = request.form.get('activity_date', '').strip()
+        departure_city = request.form.get('departure_city', '').strip()
+        departure_date = request.form.get('departure_date', '').strip()
+        return_date = request.form.get('return_date', '').strip()
+        budget_range = request.form.get('budget_range', '').strip()
+        interest_tags_raw = request.form.get('interest_tags', '').strip()
+        companion_needs_raw = request.form.get('companion_needs', '').strip()
+        gender_preference = request.form.get('gender_preference', '').strip()
+        room_sharing_preference = request.form.get('room_sharing_preference', '').strip()
+        post_activity_travel_preference = request.form.get('post_activity_travel_preference', '').strip()
+        travel_pace = request.form.get('travel_pace', '').strip()
+        boundary_notes = request.form.get('boundary_notes', '').strip()
+        expected_people = request.form.get('expected_people', '').strip()
+
+        interest_tags = [t.strip() for t in interest_tags_raw.split(',') if t.strip()] if interest_tags_raw else []
+        companion_needs = [c.strip() for c in companion_needs_raw.split(',') if c.strip()] if companion_needs_raw else []
+
         errors = []
         if not title:
             errors.append('请填写行程标题')
@@ -1327,10 +1791,45 @@ def edit_trip(trip_id):
         if not contact:
             errors.append('请填写联系方式')
 
+        # V3 校验
+        if not trip_type:
+            errors.append('请选择出行类型')
+        if not activity_city:
+            errors.append('请填写活动城市')
+        if not departure_city:
+            errors.append('请填写出发城市')
+        if not departure_date:
+            errors.append('请选择出发日期')
+        if not budget_range:
+            errors.append('请选择预算范围')
+        if not companion_needs:
+            errors.append('请选择同行需求')
+        if not gender_preference:
+            errors.append('请选择性别偏好')
+        if not room_sharing_preference:
+            errors.append('请选择是否接受拼房')
+        if not post_activity_travel_preference:
+            errors.append('请选择是否接受活动后同游')
+        if not expected_people:
+            errors.append('请填写预计人数')
+        elif not expected_people.isdigit() or int(expected_people) < 1:
+            errors.append('预计人数必须是大于0的数字')
+        if trip_type != '普通旅行':
+            if not activity_name:
+                errors.append('请填写活动名称')
+            if not activity_date:
+                errors.append('请选择活动日期')
+
         if errors:
             for error in errors:
                 flash(error, 'error')
-            return render_template('edit_trip.html', trip=trip, form_data=request.form)
+            return render_template('edit_trip.html', trip=trip, form_data=request.form,
+                                   trip_types=TRIP_TYPES, budget_ranges=BUDGET_RANGES,
+                                   companion_needs_options=COMPANION_NEEDS_OPTIONS,
+                                   gender_preferences=GENDER_PREFERENCES,
+                                   room_sharing_options=ROOM_SHARING_OPTIONS,
+                                   post_activity_travel_options=POST_ACTIVITY_TRAVEL_OPTIONS,
+                                   travel_pace_options=TRAVEL_PACE_OPTIONS)
 
         trip['title'] = title
         trip['destination'] = destination
@@ -1341,11 +1840,35 @@ def edit_trip(trip_id):
         if image_prompt:
             trip['image_prompt'] = image_prompt
 
+        # V3 更新字段
+        trip['trip_type'] = trip_type
+        trip['activity_name'] = activity_name
+        trip['activity_city'] = activity_city
+        trip['activity_date'] = activity_date
+        trip['departure_city'] = departure_city
+        trip['departure_date'] = departure_date
+        trip['return_date'] = return_date
+        trip['budget_range'] = budget_range
+        trip['interest_tags'] = interest_tags
+        trip['companion_needs'] = companion_needs
+        trip['gender_preference'] = gender_preference
+        trip['room_sharing_preference'] = room_sharing_preference
+        trip['post_activity_travel_preference'] = post_activity_travel_preference
+        trip['travel_pace'] = travel_pace
+        trip['boundary_notes'] = boundary_notes
+        trip['expected_people'] = int(expected_people) if expected_people else 1
+
         save_data(data)
         flash('行程更新成功！', 'success')
         return redirect(url_for('my_trips'))
 
-    return render_template('edit_trip.html', trip=trip, form_data={})
+    return render_template('edit_trip.html', trip=trip, form_data={},
+                           trip_types=TRIP_TYPES, budget_ranges=BUDGET_RANGES,
+                           companion_needs_options=COMPANION_NEEDS_OPTIONS,
+                           gender_preferences=GENDER_PREFERENCES,
+                           room_sharing_options=ROOM_SHARING_OPTIONS,
+                           post_activity_travel_options=POST_ACTIVITY_TRAVEL_OPTIONS,
+                           travel_pace_options=TRAVEL_PACE_OPTIONS)
 
 
 @app.route('/my_trips/<int:trip_id>/delete', methods=['POST'])
@@ -1558,6 +2081,32 @@ def confirm_application(trip_id, app_index):
             trip_id=trip_id
         )
 
+    # 自动创建同行约定单，并给申请者发送通知
+    data = load_data()
+    applicant_user = None
+    for u in data.get('users', []):
+        if u['username'] == app.get('name'):
+            applicant_user = u
+            break
+    if applicant_user:
+        # 检查是否已存在约定单
+        existing = get_agreement_by_application(trip_id, app_index)
+        if not existing:
+            create_agreement(
+                trip_id=trip_id,
+                app_idx=app_index,
+                creator_id=trip['creator_id'],
+                applicant_id=applicant_user['id']
+            )
+        # 给申请者发通知
+        create_notification(
+            user_id=applicant_user['id'],
+            type='agreement_created',
+            title='你的同行申请已通过',
+            message='你的「{}」同行申请已通过，请查看并确认同行约定单。'.format(trip['title']),
+            trip_id=trip_id
+        )
+
     return jsonify({
         'success': True,
         'message': '已确认报名',
@@ -1653,12 +2202,15 @@ def notifications():
 
     # 通知类型图标映射
     type_icons = {
-        'application': '📝',
-        'status_change': '🔄',
-        'trip_full': '✅',
-        'system': '📢',
-        'application_confirmed': '✅',
-        'application_rejected': '❌'
+        'application': '',
+        'status_change': '',
+        'trip_full': '',
+        'system': '',
+        'application_confirmed': '',
+        'application_rejected': '',
+        'agreement_filled': '',
+        'agreement_updated': '',
+        'agreement_confirmed': ''
     }
 
     return render_template('notifications.html',
@@ -1964,6 +2516,133 @@ def delete_emergency_contact_route(contact_id):
     return redirect(url_for('emergency_contacts'))
 
 
+# ===== 同行约定单路由 =====
+
+@app.route('/agreement/<int:trip_id>/<int:app_idx>', methods=['GET', 'POST'])
+def agreement_page(trip_id, app_idx):
+    """同行约定单页面 - 查看和编辑"""
+    current_user = get_current_user()
+    if not current_user:
+        flash('请先登录', 'error')
+        return redirect(url_for('login', next=request.url))
+
+    trip = get_trip_by_id(trip_id)
+    if not trip:
+        flash('行程不存在', 'error')
+        return redirect(url_for('index'))
+
+    apps = trip.get('applications', [])
+    if app_idx < 0 or app_idx >= len(apps):
+        flash('报名记录不存在', 'error')
+        return redirect(url_for('index'))
+
+    app = apps[app_idx]
+    if app.get('status') != 'confirmed':
+        flash('该报名尚未通过，无法查看约定单', 'error')
+        return redirect(url_for('trip_detail', trip_id=trip_id))
+
+    # 权限检查：仅行程发布者、已通过申请的申请者、管理员可以查看
+    agreement = get_agreement_by_application(trip_id, app_idx)
+    is_creator = trip.get('creator_id') == current_user['id']
+    is_applicant = False
+    # 优先按 user_id 匹配，兼容旧数据（无 user_id 时按 name 匹配）
+    if app.get('user_id') and app['user_id'] == current_user['id']:
+        is_applicant = True
+    elif not app.get('user_id') and app.get('name') == current_user['username']:
+        is_applicant = True
+    is_admin = session.get('is_admin', False)
+
+    if not (is_creator or is_applicant or is_admin):
+        flash('您没有权限查看此约定单', 'error')
+        return redirect(url_for('index'))
+
+    # 如果约定单不存在，按需创建
+    if not agreement:
+        # 优先使用 application 中存储的 user_id，兼容旧数据（无 user_id 时按 name 匹配）
+        appliciant_id_from_app = app.get('user_id')
+        if appliciant_id_from_app:
+            applicant_id = appliciant_id_from_app
+        else:
+            applicant_user = None
+            for u in load_data().get('users', []):
+                if u['username'] == app.get('name'):
+                    applicant_user = u
+                    break
+            applicant_id = applicant_user['id'] if applicant_user else 0
+        agreement = create_agreement(
+            trip_id=trip_id,
+            app_idx=app_idx,
+            creator_id=trip['creator_id'],
+            applicant_id=applicant_id
+        )
+
+    if request.method == 'POST':
+        if not (is_creator or is_applicant):
+            flash('您没有权限编辑此约定单', 'error')
+            return redirect(url_for('agreement_page', trip_id=trip_id, app_idx=app_idx))
+
+        # 保存表单数据
+        result = save_agreement(trip_id, app_idx, request.form, current_user['id'])
+        if result:
+            flash('约定单已保存', 'success')
+        else:
+            flash('保存失败', 'error')
+        return redirect(url_for('agreement_page', trip_id=trip_id, app_idx=app_idx))
+
+    # 获取对方用户信息
+    other_user = None
+    data = load_data()
+    if is_creator:
+        other_id = agreement['applicant_id']
+    else:
+        other_id = agreement['creator_id']
+    for u in data.get('users', []):
+        if u['id'] == other_id:
+            other_user = u
+            break
+
+    current_confirmed = agreement['creator_confirmed'] if is_creator else agreement['applicant_confirmed']
+    other_confirmed = agreement['applicant_confirmed'] if is_creator else agreement['creator_confirmed']
+
+    return render_template('agreement.html',
+                           trip=trip,
+                           app=app,
+                           agreement=agreement,
+                           app_idx=app_idx,
+                           is_creator=is_creator,
+                           is_applicant=is_applicant,
+                           is_admin=is_admin,
+                           other_user=other_user,
+                           current_confirmed=current_confirmed,
+                           other_confirmed=other_confirmed,
+                           companion_needs_options=COMPANION_NEEDS_OPTIONS)
+
+
+@app.route('/agreement/<int:trip_id>/<int:app_idx>/confirm', methods=['POST'])
+def agreement_confirm(trip_id, app_idx):
+    """确认约定单"""
+    current_user = get_current_user()
+    if not current_user:
+        return jsonify({'success': False, 'message': '请先登录'}), 401
+
+    agreement = get_agreement_by_application(trip_id, app_idx)
+    if not agreement:
+        return jsonify({'success': False, 'message': '约定单不存在'}), 404
+
+    # 权限检查
+    is_creator = current_user['id'] == agreement['creator_id']
+    is_applicant = current_user['id'] == agreement['applicant_id']
+    if not (is_creator or is_applicant):
+        return jsonify({'success': False, 'message': '无权操作'}), 403
+
+    # 确认操作
+    result = confirm_agreement(trip_id, app_idx, current_user['id'])
+    if result:
+        return jsonify({'success': True, 'message': '已确认约定单', 'status': result['status']})
+    else:
+        return jsonify({'success': False, 'message': '确认失败'}), 500
+
+
 @app.context_processor
 def inject_globals():
     """注入全局变量到模板"""
@@ -1986,4 +2665,4 @@ def inject_globals():
 # 4. 管理后台访问：http://127.0.0.1:5000/admin?key=admin123
 # 5. 默认测试账号：admin / admin123
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))

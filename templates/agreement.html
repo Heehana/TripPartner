@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}同行约定单 - {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <a href="javascript:history.back()" class="back-link">← 返回</a>
+        <h1 class="page-title">同行约定单</h1>
+        <p class="page-subtitle">{{ trip.title }}</p>
+    </div>
+</section>
+
+<section class="section agreement-section">
+    <div class="container">
+        <div class="agreement-layout">
+            <!-- 左侧：约定单表单 -->
+            <div class="agreement-main">
+                <!-- 免责声明 -->
+                <div class="agreement-disclaimer">
+                    <div class="disclaimer-icon">!</div>
+                    <div class="disclaimer-text">
+                        <strong>免责声明</strong>
+                        <p>同行约定单不是法律合同，也不代表平台对出行结果、费用纠纷或线下安全承担责任。该功能仅用于帮助同行者在出行前确认行程、费用与个人边界。</p>
+                    </div>
+                </div>
+
+                {% if is_creator or is_applicant %}
+                <form method="POST" class="agreement-form" id="agreement-form">
+                    <!-- 同行范围 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">同行范围</h3>
+                        <div class="agreement-section-desc">选择本次出行中双方同意的同行方式（可多选）</div>
+                        <div class="agreement-checkbox-group">
+                            {% for option in companion_needs_options %}
+                            {% if option != '进一步沟通' %}
+                            <label class="agreement-checkbox-item">
+                                <input type="checkbox" name="companion_modes" value="{{ option }}"
+                                    {% if option in agreement.companion_modes %}checked{% endif %}
+                                    {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                                <span class="agreement-checkbox-label">{{ option }}</span>
+                            </label>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- 集合安排 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">集合安排</h3>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">集合时间</label>
+                            <input type="datetime-local" name="meeting_time" class="agreement-input"
+                                value="{{ agreement.meeting_time }}"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                        </div>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">集合地点</label>
+                            <input type="text" name="meeting_location" class="agreement-input"
+                                placeholder="例如：北京朝阳站东广场"
+                                value="{{ agreement.meeting_location }}"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                            <p class="agreement-field-hint">建议填写公共场所，首次见面请勿透露精确住址</p>
+                        </div>
+                    </div>
+
+                    <!-- 住宿安排 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">住宿安排</h3>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">拼房意向</label>
+                            <select name="room_sharing" class="agreement-select"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                                <option value="不拼房" {% if agreement.room_sharing == '不拼房' %}selected{% endif %}>不拼房</option>
+                                <option value="可拼房" {% if agreement.room_sharing == '可拼房' %}selected{% endif %}>可拼房</option>
+                                <option value="已自行安排" {% if agreement.room_sharing == '已自行安排' %}selected{% endif %}>已自行安排</option>
+                                <option value="待沟通" {% if agreement.room_sharing == '待沟通' %}selected{% endif %}>待沟通</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 费用原则 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">费用原则</h3>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">日常费用</label>
+                            <select name="daily_expense_rule" class="agreement-select"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                                <option value="各自承担" {% if agreement.daily_expense_rule == '各自承担' %}selected{% endif %}>各自承担</option>
+                                <option value="AA制" {% if agreement.daily_expense_rule == 'AA制' %}selected{% endif %}>AA制</option>
+                                <option value="部分项目AA" {% if agreement.daily_expense_rule == '部分项目AA' %}selected{% endif %}>部分项目AA</option>
+                                <option value="待沟通" {% if agreement.daily_expense_rule == '待沟通' %}selected{% endif %}>待沟通</option>
+                            </select>
+                        </div>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">共同费用（门票、交通等）</label>
+                            <select name="shared_expense_rule" class="agreement-select"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                                <option value="不涉及" {% if agreement.shared_expense_rule == '不涉及' %}selected{% endif %}>不涉及</option>
+                                <option value="已明确金额与支付方式" {% if agreement.shared_expense_rule == '已明确金额与支付方式' %}selected{% endif %}>已明确金额与支付方式</option>
+                                <option value="待沟通" {% if agreement.shared_expense_rule == '待沟通' %}selected{% endif %}>待沟通</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 临时变更规则 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">临时变更规则</h3>
+                        <div class="agreement-field">
+                            <textarea name="change_rule" class="agreement-textarea" rows="3"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>{{ agreement.change_rule }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- 出行边界 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">出行边界</h3>
+                        <div class="agreement-field">
+                            <label class="agreement-field-label">同行范围</label>
+                            <select name="travel_boundary" class="agreement-select"
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>
+                                <option value="仅限活动" {% if agreement.travel_boundary == '仅限活动' %}selected{% endif %}>仅限活动</option>
+                                <option value="可共同游玩" {% if agreement.travel_boundary == '可共同游玩' %}selected{% endif %}>可共同游玩</option>
+                                <option value="视情况安排" {% if agreement.travel_boundary == '视情况安排' %}selected{% endif %}>视情况安排</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 其他说明 -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">其他说明</h3>
+                        <div class="agreement-field">
+                            <textarea name="other_notes" class="agreement-textarea" rows="4"
+                                placeholder="其他需要约定的事项..."
+                                {% if agreement.status == '双方已确认' %}disabled{% endif %}>{{ agreement.other_notes }}</textarea>
+                            <p class="agreement-field-hint">请勿填写个人敏感信息，如电话号码、身份证号、住址等</p>
+                        </div>
+                    </div>
+
+                    <!-- 安全提醒（静态展示） -->
+                    <div class="agreement-section-block">
+                        <h3 class="agreement-section-title">安全提醒</h3>
+                        <div class="agreement-field">
+                            <p class="agreement-safety-text">首次见面选择公共场所；不公开酒店房间号等敏感信息。</p>
+                            <p class="agreement-field-hint">请勿在此填写电话号码、住址等个人敏感信息</p>
+                        </div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="agreement-form-actions">
+                        {% if agreement.status != '双方已确认' %}
+                        <button type="submit" class="btn-primary btn-large">保存约定单</button>
+                        {% endif %}
+                        {% if agreement.status == '待对方确认' and not current_confirmed %}
+                        <button type="button" class="btn-success btn-large" onclick="confirmAgreement()">确认约定单</button>
+                        {% endif %}
+                        {% if agreement.status == '待对方确认' and current_confirmed and not other_confirmed %}
+                        <p class="agreement-waiting-hint">已保存并确认，等待对方确认中...</p>
+                        {% endif %}
+                        {% if agreement.status == '双方已确认' %}
+                        <p class="agreement-confirmed-badge">双方已确认</p>
+                        {% endif %}
+                    </div>
+                </form>
+                {% endif %}
+
+                {% if is_admin and not (is_creator or is_applicant) %}
+                <div class="agreement-admin-notice">
+                    <p>你正在以管理员身份查看此约定单，内容为只读。</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 右侧：双方确认状态 -->
+            <div class="agreement-sidebar">
+                <!-- 行程信息 -->
+                <div class="agreement-sidebar-card">
+                    <h3 class="agreement-sidebar-title">行程信息</h3>
+                    <div class="agreement-sidebar-info">
+                        <div class="agreement-sidebar-row">
+                            <span class="agreement-sidebar-label">标题</span>
+                            <span class="agreement-sidebar-value">{{ trip.title }}</span>
+                        </div>
+                        <div class="agreement-sidebar-row">
+                            <span class="agreement-sidebar-label">目的地</span>
+                            <span class="agreement-sidebar-value">{{ trip.destination }}</span>
+                        </div>
+                        <div class="agreement-sidebar-row">
+                            <span class="agreement-sidebar-label">日期</span>
+                            <span class="agreement-sidebar-value">{{ trip.date }}</span>
+                        </div>
+                        <div class="agreement-sidebar-row">
+                            <span class="agreement-sidebar-label">发起人</span>
+                            <span class="agreement-sidebar-value">{{ trip.creator_name }}</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('trip_detail', trip_id=trip.id) }}" class="agreement-sidebar-link">查看行程详情 →</a>
+                </div>
+
+                <!-- 双方确认状态 -->
+                <div class="agreement-sidebar-card">
+                    <h3 class="agreement-sidebar-title">确认状态</h3>
+                    <div class="agreement-status-list">
+                        <div class="agreement-status-item">
+                            <div class="agreement-status-header">
+                                <span class="agreement-status-role">发起方</span>
+                                {% if agreement.creator_confirmed %}
+                                <span class="agreement-status-badge agreement-status-ok">已确认</span>
+                                {% else %}
+                                <span class="agreement-status-badge agreement-status-pending">待确认</span>
+                                {% endif %}
+                            </div>
+                            <span class="agreement-status-name">{{ trip.creator_name }}</span>
+                        </div>
+                        <div class="agreement-status-item">
+                            <div class="agreement-status-header">
+                                <span class="agreement-status-role">同行方</span>
+                                {% if agreement.applicant_confirmed %}
+                                <span class="agreement-status-badge agreement-status-ok">已确认</span>
+                                {% else %}
+                                <span class="agreement-status-badge agreement-status-pending">待确认</span>
+                                {% endif %}
+                            </div>
+                            <span class="agreement-status-name">{{ app.name }}</span>
+                        </div>
+                    </div>
+                    <div class="agreement-status-bar">
+                        <div class="agreement-status-bar-label">约定单状态</div>
+                        <div class="agreement-status-bar-value">
+                            {% if agreement.status == '待填写' %}
+                            <span class="agreement-pill agreement-pill-待填写">待填写</span>
+                            {% elif agreement.status == '待对方确认' %}
+                            <span class="agreement-pill agreement-pill-待对方确认">待对方确认</span>
+                            {% elif agreement.status == '双方已确认' %}
+                            <span class="agreement-pill agreement-pill-双方已确认">双方已确认</span>
+                            {% else %}
+                            <span class="agreement-pill">{{ agreement.status }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 更新时间 -->
+                <div class="agreement-sidebar-card">
+                    <h3 class="agreement-sidebar-title">更新时间</h3>
+                    <p class="agreement-update-time">{{ agreement.updated_at }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmAgreement() {
+    if (!confirm('确认后不可单方面撤回，确定要确认此约定单吗？')) return;
+
+    const tripId = {{ trip.id }};
+    const appIdx = {{ app_idx }};
+
+    fetch('/agreement/' + tripId + '/' + appIdx + '/confirm', {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(err => {
+        alert('操作失败，请重试');
+    });
+}
+</script>
+{% endblock %}
