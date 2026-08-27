@@ -2214,6 +2214,29 @@ input, textarea, select {
         align-items: flex-start;
         gap: 8px;
     }
+
+    /* 登录页手机端适配 */
+    .auth-section {
+        padding: 32px 16px;
+    }
+
+    .auth-container {
+        min-height: auto;
+    }
+
+    .auth-right {
+        padding: 40px 24px;
+    }
+
+    /* Hero 大图手机端适配 */
+    .hero-with-image {
+        min-height: 600px;
+    }
+
+    .hero-subtitle-large {
+        font-size: 15px;
+        max-width: 90%;
+    }
 }
 
 @media (max-width: 640px) {
@@ -2279,9 +2302,78 @@ input, textarea, select {
     .nav-container {
         gap: 16px;
     }
+
+    /* 登录页小屏适配 */
+    .auth-right {
+        padding: 32px 20px;
+    }
+
+    .auth-title {
+        font-size: 24px;
+    }
+
+    .auth-subtitle {
+        font-size: 14px;
+    }
+
+    /* 快速筛选区小屏适配 */
+    .quick-filter-bar {
+        padding: 16px;
+    }
+
+    .quick-filter-row {
+        grid-template-columns: 1fr;
+    }
 }
 
-/* ===== Hero 图片背景样式 ===== */
+@media (max-width: 480px) {
+    /* 登录页超小屏适配 */
+    .auth-section {
+        padding: 20px 12px;
+    }
+
+    .auth-right {
+        padding: 28px 16px;
+    }
+
+    .auth-form-wrapper {
+        width: 100%;
+    }
+
+    .auth-title {
+        font-size: 22px;
+    }
+
+    /* Hero 超小屏适配 */
+    .hero-with-image {
+        min-height: 480px;
+    }
+
+    .hero-title-large {
+        font-size: 26px !important;
+    }
+
+    .hero-subtitle-large {
+        font-size: 13px;
+    }
+
+    .hero-content {
+        padding: 60px 12px !important;
+    }
+
+    .hero-btn {
+        font-size: 14px;
+        padding: 12px 20px;
+    }
+
+    .stat-number {
+        font-size: 20px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+    }
+}
 .hero-with-image {
     position: relative;
     min-height: 700px;
@@ -2430,6 +2522,105 @@ input, textarea, select {
     height: 50px;
     background: rgba(255, 255, 255, 0.3);
     margin: 0 48px;
+}
+
+/* ===== Hero 大图手机端适配（放在基础样式之后确保覆盖） ===== */
+@media (max-width: 768px) {
+    .hero-with-image {
+        min-height: 600px;
+    }
+
+    .hero-title-large {
+        font-size: 42px;
+    }
+
+    .hero-subtitle-large {
+        font-size: 15px;
+        max-width: 90%;
+    }
+
+    .hero-with-image .hero-content {
+        padding: 80px 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .hero-with-image {
+        min-height: 500px;
+    }
+
+    .hero-title-large {
+        font-size: 32px;
+        line-height: 1.3;
+    }
+
+    .hero-subtitle-large {
+        font-size: 14px;
+        max-width: 100%;
+        white-space: normal;
+        padding: 0 16px;
+    }
+
+    .hero-with-image .hero-content {
+        padding: 60px 16px;
+    }
+
+    .hero-actions {
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 16px;
+    }
+
+    .hero-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 14px 24px;
+        font-size: 15px;
+    }
+
+    .hero-stats-light {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-divider {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-with-image {
+        min-height: 460px;
+    }
+
+    .hero-title-large {
+        font-size: 26px;
+    }
+
+    .hero-subtitle-large {
+        font-size: 13px;
+    }
+
+    .hero-with-image .hero-content {
+        padding: 48px 12px;
+    }
+
+    .hero-btn {
+        font-size: 14px;
+        padding: 12px 20px;
+    }
+
+    .stat-number {
+        font-size: 20px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+    }
 }
 
 /* ===== Section 标题标签 ===== */
@@ -2960,6 +3151,54 @@ input, textarea, select {
     text-align: center;
     font-size: 13px;
     color: var(--gray-500);
+}
+
+/* ===== 登录/注册页 手机端适配（放在基础样式之后确保覆盖） ===== */
+@media (max-width: 768px) {
+    .auth-section {
+        padding: 32px 16px;
+    }
+
+    .auth-container {
+        grid-template-columns: 1fr;
+        min-height: auto;
+    }
+
+    .auth-left {
+        display: none;
+    }
+
+    .auth-right {
+        padding: 40px 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .auth-right {
+        padding: 32px 20px;
+    }
+
+    .auth-title {
+        font-size: 24px;
+    }
+
+    .auth-subtitle {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-section {
+        padding: 20px 12px;
+    }
+
+    .auth-right {
+        padding: 28px 16px;
+    }
+
+    .auth-title {
+        font-size: 22px;
+    }
 }
 
 /* ===== 个人中心 ===== */
